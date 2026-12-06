@@ -23,7 +23,7 @@
     "web": "pnpm --filter @vlh/web dev",
     "scenarios": "node --env-file-if-exists=.env scripts/run-scenarios.ts",
     "baseline": "pnpm --filter @vlh/baseline start",
-    "tamper": "node --env-file-if-exists=.env scripts/tamper.ts"
+    "tamper": "node --env-file-if-exists=.env scripts/tamper-baseline.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

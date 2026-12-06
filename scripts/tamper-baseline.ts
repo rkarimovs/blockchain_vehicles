@@ -1,7 +1,7 @@
 // Shows what an operator can do to each system's stored history (SPEC.md §10): a rolled-back
 // reading is rewritten and its flag hidden. Prints what readers see before and after, and which
 // independent traces survive. Uses a throwaway database and a fresh deployment.
-// Usage: pnpm tamper (needs Anvil and pnpm contracts:build)
+// Usage: pnpm tamper (SPEC.md §6.5; needs Anvil and pnpm contracts:build)
 import { openContentStore } from "@vlh/shared";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
