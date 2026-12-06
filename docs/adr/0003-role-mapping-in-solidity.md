@@ -8,7 +8,7 @@ CLAUDE.md originally placed the record type → role mapping only in `packages/s
 
 ## Decision
 
-The contract is the source of truth. It exposes `requiredRole(RecordType) view returns (bytes32)`. `packages/shared` holds a TypeScript mirror for the UI and the baseline, and a vitest test calls the ABI-derived mapping against a deployed contract (or compares against the exported ABI constants) so the two cannot drift.
+The contract is the source of truth. It exposes `requiredRole(RecordType) view returns (bytes32)`. `packages/shared` holds a TypeScript mirror for the UI and the baseline. A vitest integration test deploys the contract on Anvil, calls `requiredRole` for every record type and compares the result with the mirror, so the two cannot drift.
 
 ## Alternatives
 
