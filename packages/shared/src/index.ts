@@ -5,5 +5,6 @@ export * from "./details.ts";
 export * from "./devAccounts.ts";
 export * from "./hashing.ts";
 export * from "./limits.ts";
+export * from "./store.ts";
 export * from "./vehicleId.ts";
 export * from "./vin.ts";
