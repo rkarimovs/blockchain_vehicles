@@ -22,7 +22,8 @@
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "web": "pnpm --filter @vlh/web dev",
     "scenarios": "node --env-file-if-exists=.env scripts/run-scenarios.ts",
-    "baseline": "pnpm --filter @vlh/baseline start"
+    "baseline": "pnpm --filter @vlh/baseline start",
+    "tamper": "node --env-file-if-exists=.env scripts/tamper.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
