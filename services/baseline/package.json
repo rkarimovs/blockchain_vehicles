@@ -1,0 +1,25 @@
+{
+  "name": "@vlh/baseline",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@vlh/shared": "workspace:*",
+    "better-sqlite3": "13.2.0",
+    "fastify": "5.12.8",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
