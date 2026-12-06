@@ -1,8 +1,8 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deployVehicleHistory } from "@vlh/shared/artifact";
 import {
-  deployVehicleHistory,
   devAccount,
   flagEvidenceSchema,
   openContentStore,

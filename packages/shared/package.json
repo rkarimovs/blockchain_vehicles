@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./artifact": "./src/artifact.ts"
   },
   "scripts": {
     "test": "vitest run --exclude \"test/**/*.integration.test.ts\"",

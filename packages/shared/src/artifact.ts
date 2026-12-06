@@ -15,6 +15,8 @@ import { vehicleHistoryAbi } from "./deployment.ts";
 
 // Reading the Foundry build and deploying from it: used by the deploy script, the checker's
 // integration tests and the scenario runner, which deploys a fresh contract per scenario.
+// Exported as "@vlh/shared/artifact", not from the package index, so the web bundle never
+// includes build tooling.
 
 const ARTIFACT_PATH = join(
   import.meta.dirname,

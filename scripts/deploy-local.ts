@@ -1,7 +1,7 @@
 // Deploys VehicleHistory to the local Anvil chain with dev account 0 as admin, then writes the
 // ABI and the deployed address to packages/shared. Refuses to run on any other network.
 // Usage: pnpm contracts:deploy:local
-import { deployVehicleHistory, readVehicleHistoryArtifact } from "@vlh/shared";
+import { deployVehicleHistory, readVehicleHistoryArtifact } from "@vlh/shared/artifact";
 import { connectLocalChain } from "./chain.ts";
 import { readChainConfig } from "./config.ts";
 import { writeAbiModule, writeDeployment } from "./contractArtifact.ts";
