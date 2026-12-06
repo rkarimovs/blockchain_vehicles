@@ -14,7 +14,10 @@
     "format:check": "prettier --check . && forge fmt --root contracts --check",
     "contracts:build": "forge build --root contracts",
     "contracts:test": "forge test --root contracts",
-    "vehicle-id": "node --env-file-if-exists=.env scripts/vehicle-id.ts"
+    "vehicle-id": "node --env-file-if-exists=.env scripts/vehicle-id.ts",
+    "test:integration": "pnpm -r --if-present test:integration",
+    "contracts:export-abi": "node scripts/export-abi.ts",
+    "contracts:deploy:local": "node --env-file-if-exists=.env scripts/deploy-local.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
