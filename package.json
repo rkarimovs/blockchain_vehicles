@@ -19,7 +19,8 @@
     "contracts:export-abi": "node scripts/export-abi.ts",
     "contracts:deploy:local": "node --env-file-if-exists=.env scripts/deploy-local.ts",
     "checker": "pnpm --filter @vlh/checker start",
-    "seed": "node --env-file-if-exists=.env scripts/seed.ts"
+    "seed": "node --env-file-if-exists=.env scripts/seed.ts",
+    "web": "pnpm --filter @vlh/web dev"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
