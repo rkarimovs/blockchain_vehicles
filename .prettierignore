@@ -1,0 +1,11 @@
+node_modules/
+data/
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+pnpm-lock.yaml
+packages/shared/src/generated/
+# Human-authored specification documents: keep their compact table style.
+CLAUDE.md
+SPEC.md
