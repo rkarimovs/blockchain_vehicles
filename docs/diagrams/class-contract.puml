@@ -1,0 +1,147 @@
+@startuml class-contract
+' The on-chain model: contracts/src/IVehicleHistory.sol and VehicleHistory.sol.
+title VehicleHistory contract
+skinparam classAttributeIconSize 0
+hide empty members
+
+abstract class AccessControl <<OpenZeppelin>> {
+  +DEFAULT_ADMIN_ROLE : bytes32
+  +hasRole(role, account) : bool
+  +grantRole(role, account)
+  +revokeRole(role, account)
+  +renounceRole(role, account)
+}
+
+abstract class Pausable <<OpenZeppelin>> {
+  +paused() : bool
+}
+
+interface IVehicleHistory {
+  +registerOrganisation(account, role, name, countryCode)
+  +deactivateOrganisation(account)
+  +submitRecord(vehicleId, recordType, hasMileage, mileage, eventTime, detailsHash, documentHash, correctsRecordId) : uint64
+  +recordOdometerReplacement(vehicleId, eventTime, oldReading, newReading, detailsHash, documentHash) : uint64
+  +raiseFlag(recordId, reason, evidenceHash) : uint64
+  +resolveFlag(flagId, resolution, noteHash)
+  +getRecord(recordId) : Record
+  +getFlag(flagId) : Flag
+  +getVehicleRecordIds(vehicleId) : uint64[]
+  +getRecordFlagIds(recordId) : uint64[]
+  +getVehicleState(vehicleId) : VehicleState
+  +getOrganisation(account) : Organisation
+}
+
+class VehicleHistory {
+  +MANUFACTURER_ROLE, GARAGE_ROLE, INSPECTOR_ROLE : bytes32
+  +INSURER_ROLE, REGISTRY_ROLE, CHECKER_ROLE, REVIEWER_ROLE : bytes32
+  +MAX_FUTURE_EVENT_SECONDS = 1 days
+  +MAX_NAME_BYTES = 64
+  +COUNTRY_CODE_BYTES = 2
+  +recordCount : uint64
+  +flagCount : uint64
+  -records : mapping(uint64 => Record)
+  -flags : mapping(uint64 => Flag)
+  -vehicleRecordIds : mapping(bytes32 => uint64[])
+  -recordFlagIds : mapping(uint64 => uint64[])
+  -vehicleStates : mapping(bytes32 => VehicleState)
+  -organisations : mapping(address => Organisation)
+  -openFlagExists : mapping(uint64 => mapping(FlagReason => bool))
+  +pause()
+  +unpause()
+  +requiredRole(recordType) : bytes32
+  -_submitNewRecord(record) : uint64
+  -_submitCorrection(correction) : uint64
+  -_applyMileageRules(...)
+  -_storeRecord(record) : uint64
+  -_storeFlag(recordId, reason, raisedBy, evidenceHash) : uint64
+  -_validateRecordInput(vehicleId, eventTime, detailsHash)
+  -_checkActiveOrganisation(account, role)
+  <<modifier>> onlyActiveOrganisation(role)
+}
+
+class Record <<struct>> {
+  vehicleId : bytes32
+  detailsHash : bytes32
+  documentHash : bytes32
+  submitter : address
+  eventTime : uint64
+  submittedAt : uint64
+  correctsRecordId : uint64
+  mileage : uint32
+  odometerEpoch : uint16
+  recordType : RecordType
+  hasMileage : bool
+}
+
+class Flag <<struct>> {
+  recordId : uint64
+  reason : FlagReason
+  raisedBy : address
+  evidenceHash : bytes32
+  raisedAt : uint64
+  resolution : Resolution
+  resolvedBy : address
+  resolutionNoteHash : bytes32
+  resolvedAt : uint64
+}
+
+class VehicleState <<struct>> {
+  lastMileage : uint32
+  lastEventTime : uint64
+  lastMileageRecordId : uint64
+  odometerEpoch : uint16
+}
+
+class Organisation <<struct>> {
+  name : string
+  countryCode : string
+  role : bytes32
+  active : bool
+  registeredAt : uint64
+}
+
+enum RecordType {
+  VehicleReading
+  Service
+  Inspection
+  Accident
+  OwnershipTransfer
+  OdometerReplacement
+}
+
+enum FlagReason {
+  MileageDecrease
+  ImplausibleRate
+  PossibleUnitError
+  SuspiciousReplacement
+  Other
+}
+
+enum Resolution {
+  None
+  ConfirmedFraud
+  OdometerReplaced
+  DataEntryError
+  UnitError
+  Dismissed
+}
+
+IVehicleHistory <|.. VehicleHistory
+AccessControl <|-- VehicleHistory
+Pausable <|-- VehicleHistory
+VehicleHistory "1" *-- "0..*" Record : records
+VehicleHistory "1" *-- "0..*" Flag : flags
+VehicleHistory "1" *-- "0..*" VehicleState : vehicleStates
+VehicleHistory "1" *-- "0..*" Organisation : organisations
+Flag "0..*" --> "1" Record : recordId
+Record "0..*" --> "0..1" Record : correctsRecordId
+Record --> RecordType
+Flag --> FlagReason
+Flag --> Resolution
+
+note bottom of VehicleHistory
+  Events: OrganisationRegistered, OrganisationDeactivated, RecordSubmitted,
+  OdometerReplaced, FlagRaised, FlagResolved (plus OpenZeppelin role and pause events).
+  No function edits or deletes a record (G3); not upgradeable, no payable functions.
+end note
+@enduml

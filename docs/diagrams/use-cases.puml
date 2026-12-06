@@ -1,0 +1,69 @@
+@startuml use-cases
+' Use cases of the prototype (SPEC.md §3). Roles are the contract's AccessControl roles.
+title Verifiable vehicle lifecycle history: use cases
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Manufacturer backend\n(MANUFACTURER_ROLE)" as Manufacturer
+actor "Garage\n(GARAGE_ROLE)" as Garage
+actor "Inspection centre\n(INSPECTOR_ROLE)" as Inspector
+actor "Insurer\n(INSURER_ROLE)" as Insurer
+actor "Vehicle register\n(REGISTRY_ROLE)" as Registry
+actor "Consistency checker\n(CHECKER_ROLE)" as Checker
+actor "Review desk\n(REVIEWER_ROLE)" as Reviewer
+actor "Consortium admin\n(DEFAULT_ADMIN_ROLE)" as Admin
+actor "Buyer or owner\n(anyone)" as Buyer
+
+rectangle "VehicleHistory ledger and web app" {
+  usecase "Submit vehicle reading" as UC_Reading
+  usecase "Submit service record" as UC_Service
+  usecase "Record odometer replacement" as UC_Replacement
+  usecase "Submit inspection" as UC_Inspection
+  usecase "Submit accident" as UC_Accident
+  usecase "Submit ownership transfer" as UC_Transfer
+  usecase "Correct own record" as UC_Correct
+  usecase "Store details and documents\noff-chain by hash" as UC_Store
+  usecase "Flag mileage decrease\n(contract, rule M2)" as UC_M2
+  usecase "Raise flag\n(rules C1-C4)" as UC_Raise
+  usecase "Resolve flag" as UC_Resolve
+  usecase "View vehicle history" as UC_View
+  usecase "Check a document\nagainst a record" as UC_Verify
+  usecase "Register or deactivate\norganisation" as UC_Register
+  usecase "Pause or unpause" as UC_Pause
+}
+
+Manufacturer --> UC_Reading
+Garage --> UC_Service
+Garage --> UC_Replacement
+Inspector --> UC_Inspection
+Insurer --> UC_Accident
+Registry --> UC_Transfer
+Manufacturer --> UC_Correct
+Garage --> UC_Correct
+Inspector --> UC_Correct
+Insurer --> UC_Correct
+Registry --> UC_Correct
+Checker --> UC_Raise
+Reviewer --> UC_Resolve
+Admin --> UC_Register
+Admin --> UC_Pause
+Buyer --> UC_View
+Buyer --> UC_Verify
+
+UC_Reading ..> UC_Store : <<include>>
+UC_Service ..> UC_Store : <<include>>
+UC_Replacement ..> UC_Store : <<include>>
+UC_Inspection ..> UC_Store : <<include>>
+UC_Accident ..> UC_Store : <<include>>
+UC_Transfer ..> UC_Store : <<include>>
+UC_M2 ..> UC_Reading : <<extend>>
+UC_M2 ..> UC_Service : <<extend>>
+UC_M2 ..> UC_Inspection : <<extend>>
+UC_Resolve ..> UC_View : <<include>>
+
+note right of UC_M2
+  Records are never rejected for their mileage:
+  the contract stores them and flags a decrease.
+end note
+@enduml
