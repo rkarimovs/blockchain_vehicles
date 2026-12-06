@@ -98,9 +98,10 @@ pnpm format:check                   # Prettier + forge fmt --check (pnpm format 
 pnpm seed                           # on a fresh deploy: register orgs, load demo vehicles, check flags
 pnpm checker                        # run the consistency checker loop
 pnpm web                            # Next.js dev server on http://localhost:3000 (needs a seeded deploy)
-pnpm baseline                       # (later) start the shared-database service
+pnpm baseline                       # shared-database service on 127.0.0.1:4000 (first start writes data/baseline-keys.json)
 pnpm scenarios                      # run all scenarios on fresh deployments, write docs/scenarios.md
-pnpm compare                        # (later) ledger vs database, write docs/comparison.md
+pnpm tamper                         # operator tampering demo on the baseline and the ledger (needs Anvil)
+pnpm compare                        # ledger vs database, write docs/comparison.md (needs Anvil and forge)
 pnpm test && pnpm lint && pnpm typecheck    # unit tests need pnpm contracts:build first
 pnpm test:integration               # needs Anvil running
 ```
@@ -181,7 +182,7 @@ Five students must present and defend every part of this code, so it has to be s
 ### Formatting and checks
 
 - Format with `forge fmt` and Prettier; lint with ESLint (typescript-eslint recommended rules).
-- CI runs, and must pass: format check, lint, typecheck, unit tests, contract tests, `pnpm audit`, and the scenarios.
+- CI runs, and must pass: format check, lint, typecheck, unit tests, contract tests, `pnpm audit`, the scenarios and the comparison.
 
 ### Tests
 
