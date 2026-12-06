@@ -4,7 +4,7 @@ import { isCrossBorderDecrease, type VehicleHistory } from "@vlh/shared";
 import type { ExpectedFlag, Scenario } from "./types.ts";
 
 /** One flag as found on-chain, described in the same terms as an expected flag. */
-interface ActualFlag {
+export interface ActualFlag {
   record: string;
   reason: string;
   raisedBy: "contract" | "checker";
@@ -12,27 +12,31 @@ interface ActualFlag {
   crossBorder: boolean;
 }
 
-/** Returns one line per mismatch; an empty list means the flags match exactly. */
-export function compareFlags(
-  scenario: Scenario,
+/** The vehicle's flags, with record IDs replaced by the scenario's step labels. */
+export function actualFlags(
   history: VehicleHistory,
   recordIds: ReadonlyMap<string, number>,
-): string[] {
+): ActualFlag[] {
   const labels = new Map([...recordIds].map(([label, recordId]) => [recordId, label]));
-  const unmatched: ActualFlag[] = history.flags.map((flag) => ({
+  return history.flags.map((flag) => ({
     record: labels.get(flag.recordId) ?? `record ${flag.recordId}`,
     reason: flag.reason,
     raisedBy: flag.raisedByContract ? "contract" : "checker",
     resolution: flag.resolution,
     crossBorder: isCrossBorderDecrease(history, flag.recordId),
   }));
+}
+
+/** Returns one line per mismatch; an empty list means the flags match exactly. */
+export function compareFlags(scenario: Scenario, actual: readonly ActualFlag[]): string[] {
+  const unmatched = [...actual];
   const problems: string[] = [];
   for (const expected of scenario.expectedFlags) {
-    const index = unmatched.findIndex((actual) => matches(expected, actual));
-    if (index === -1) problems.push(`missing: ${describe(expected)}`);
+    const index = unmatched.findIndex((candidate) => matches(expected, candidate));
+    if (index === -1) problems.push(`missing: ${describeFlag(expected)}`);
     else unmatched.splice(index, 1);
   }
-  for (const extra of unmatched) problems.push(`unexpected: ${describe(extra)}`);
+  for (const extra of unmatched) problems.push(`unexpected: ${describeFlag(extra)}`);
   return problems;
 }
 
@@ -46,7 +50,8 @@ function matches(expected: ExpectedFlag, actual: ActualFlag): boolean {
   );
 }
 
-function describe(flag: ExpectedFlag | ActualFlag): string {
+/** One line describing a flag, for reports. */
+export function describeFlag(flag: ExpectedFlag | ActualFlag): string {
   const resolution = flag.resolution ?? "None";
   const crossBorder = flag.crossBorder === undefined ? "" : `, crossBorder ${flag.crossBorder}`;
   return `${flag.reason} on "${flag.record}" by ${flag.raisedBy} (${resolution}${crossBorder})`;
