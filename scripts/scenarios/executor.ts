@@ -155,7 +155,7 @@ function createStepExecutor(
         const call = attempt.kind === "submit" ? submitCall(attempt) : await resolveCall(attempt);
         const reason = await simulateRevert(
           publicClient,
-          walletOf(attempt.actor),
+          walletOf(attempt.actor).account,
           contractAddress,
           call,
         );

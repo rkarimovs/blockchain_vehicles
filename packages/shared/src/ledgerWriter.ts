@@ -127,16 +127,16 @@ export function contractErrorName(error: unknown): string | undefined {
   return reverted instanceof ContractFunctionRevertedError ? reverted.data?.errorName : undefined;
 }
 
-/** Simulates the call from `wallet` and returns the custom error name it reverts with. */
+/** Simulates the call from `account` and returns the custom error name it reverts with. */
 export async function simulateRevert(
   publicClient: PublicClient,
-  wallet: SigningWallet,
+  account: Account | Address,
   contractAddress: Address,
   call: ContractCall,
 ): Promise<string> {
   try {
     await publicClient.simulateContract({
-      account: wallet.account,
+      account,
       address: contractAddress,
       abi: vehicleHistoryAbi,
       functionName: call.functionName,
