@@ -6,3 +6,6 @@ cache/
 broadcast/
 .next/
 next-env.d.ts
+
+# Written by `next dev` (Next.js agent notes); generated, not project documentation.
+web/AGENTS.md
