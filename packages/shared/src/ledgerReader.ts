@@ -85,8 +85,8 @@ export interface LedgerReader {
   readOrganisations(): Promise<OrganisationInfo[]>;
   /** Every flag in the deployment, in flag ID order. */
   readAllFlags(): Promise<LedgerFlag[]>;
-  /** The vehicle a record belongs to. */
-  readVehicleIdOfRecord(recordId: number): Promise<Hex>;
+  /** One record by ID; throws if it does not exist. */
+  readRecord(recordId: number): Promise<LedgerRecord>;
   /** Transaction hash of each of the vehicle's records, by record ID. */
   readRecordTransactions(vehicleId: Hex): Promise<Map<number, Hex>>;
   /** Whether the admin has paused submissions and flag changes. */
@@ -225,15 +225,15 @@ export function createLedgerReader(
     return Promise.all(Array.from({ length: count }, (_, index) => readFlag(index + 1)));
   }
 
-  async function readVehicleIdOfRecord(recordId: number): Promise<Hex> {
-    const raw = recordSchema.parse(
+  async function readSingleRecord(recordId: number): Promise<LedgerRecord> {
+    const vehicleId = recordSchema.parse(
       await client.readContract({
         ...contract,
         functionName: "getRecord",
         args: [BigInt(recordId)],
       }),
-    );
-    return raw.vehicleId;
+    ).vehicleId;
+    return readRecord(recordId, await readOldOdometerReadings(vehicleId));
   }
 
   async function readRecordTransactions(vehicleId: Hex): Promise<Map<number, Hex>> {
@@ -260,7 +260,7 @@ export function createLedgerReader(
     readOrganisation,
     readOrganisations,
     readAllFlags,
-    readVehicleIdOfRecord,
+    readRecord: readSingleRecord,
     readRecordTransactions,
     isPaused,
   };

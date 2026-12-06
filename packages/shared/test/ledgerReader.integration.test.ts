@@ -70,8 +70,13 @@ describe("ledger reader deployment-wide reads", () => {
     ).toEqual([[1, recordIds[1], "MileageDecrease", true]]);
   });
 
-  it("finds the vehicle of a record", async () => {
-    expect(await reader.readVehicleIdOfRecord(recordIds[0] ?? 0)).toBe(VEHICLE);
+  it("reads a single record by ID", async () => {
+    const record = await reader.readRecord(recordIds[1] ?? 0);
+    expect([record.vehicleId, record.recordType, record.mileage]).toEqual([
+      VEHICLE,
+      "Service",
+      40_000,
+    ]);
   });
 
   it("maps each record to the transaction that stored it", async () => {
