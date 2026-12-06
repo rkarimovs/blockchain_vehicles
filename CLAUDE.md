@@ -46,6 +46,19 @@ Each record is signed by its source. Mileage that goes backwards is flagged on-c
 | Infrastructure | Docker Compose, GitHub Actions |
 | Quality | ESLint (typescript-eslint), Prettier, forge fmt, Slither (if it installs cleanly) |
 
+Supporting packages (approved 6 December 2026):
+
+| Package | Reason |
+| --- | --- |
+| typescript, @types/node | Compiler for typechecking; Node API types |
+| @eslint/js | ESLint's base recommended rules, used by the typescript-eslint flat config |
+| react, react-dom | Required peers of Next.js |
+| @tailwindcss/postcss | Tailwind CSS 4 integration with Next.js |
+| vite | Required peer dependency of vitest 5 |
+| forge-std, OpenZeppelin Contracts | Installed with `forge install` as git submodules pinned to tags |
+
+TypeScript scripts run with Node's built-in type stripping (`node script.ts`), so no `tsx`. TypeScript is pinned to 6.0.x because typescript-eslint 8.74 supports only versions below 6.1.
+
 Check the current stable versions when you set up the project, then pin them. Do not rely on remembered version numbers.
 
 ## Repository layout
@@ -66,17 +79,22 @@ docs/               architecture.md, adr/, scenarios.md, comparison.md, stack.md
 
 Phase 1 creates these. Update this section whenever a command changes.
 
+Commands marked (later) do not exist yet.
+
 ```
-pnpm install
+pnpm install                        # also: git submodule update --init (contracts/lib)
 docker compose up -d anvil          # local chain, 20 accounts
+pnpm contracts:build                # forge build
 pnpm contracts:test                 # forge test (incl. fuzz)
-pnpm contracts:deploy:local         # deploy + write ABI and addresses to packages/shared
-pnpm seed                           # register orgs, load demo vehicles
-pnpm checker                        # run the consistency checker loop
-pnpm web                            # Next.js dev server
-pnpm baseline                       # start the shared-database service
-pnpm scenarios                      # run all scenarios, write docs/scenarios.md
-pnpm compare                        # ledger vs database, write docs/comparison.md
+pnpm vehicle-id <VIN>               # print the keyed vehicle ID (reads CONSORTIUM_ID_KEY from .env)
+pnpm format:check                   # Prettier + forge fmt --check (pnpm format to fix)
+pnpm contracts:deploy:local         # (later) deploy + write ABI and addresses to packages/shared
+pnpm seed                           # (later) register orgs, load demo vehicles
+pnpm checker                        # (later) run the consistency checker loop
+pnpm web                            # (later) Next.js dev server
+pnpm baseline                       # (later) start the shared-database service
+pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md
+pnpm compare                        # (later) ledger vs database, write docs/comparison.md
 pnpm test && pnpm lint && pnpm typecheck
 ```
 
