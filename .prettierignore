@@ -9,3 +9,4 @@ packages/shared/src/generated/
 # Human-authored specification documents: keep their compact table style.
 CLAUDE.md
 SPEC.md
+.next/

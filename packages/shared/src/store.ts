@@ -24,7 +24,7 @@ export interface ContentStore {
   /** Stores a JSON value as canonical JSON and returns its hash. */
   putJson(value: unknown): Hex;
   /** Returns the stored bytes, or undefined if nothing is stored under `hash`. */
-  getBytes(hash: string): Uint8Array | undefined;
+  getBytes(hash: string): Uint8Array<ArrayBuffer> | undefined;
   /** Returns the parsed JSON stored under `hash`, or undefined. Callers validate it with zod. */
   getJson(hash: string): unknown;
 }
@@ -50,7 +50,7 @@ export function openContentStore(directory: string): ContentStore {
     return hash;
   }
 
-  function getBytes(hash: string): Uint8Array | undefined {
+  function getBytes(hash: string): Uint8Array<ArrayBuffer> | undefined {
     try {
       return new Uint8Array(readFileSync(pathFor(hash)));
     } catch (error) {
