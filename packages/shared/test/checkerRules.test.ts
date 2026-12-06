@@ -173,7 +173,7 @@ describe("no re-raising (resolution 3.10)", () => {
 
 describe("spec scenario S2 numbers", () => {
   // 80,000 × 1.609344 = 128,747 km fits after 120,000 km at 292 km/day, so C3 hints at a unit
-  // error on a rollback. Reported to the humans; see PROGRESS.md.
+  // error on a rollback. The humans chose to expect this hint in S2 (SPEC.md §9).
   it("produce a unit-error hint alongside the on-chain decrease flag", () => {
     const records = [reading(120_000, 0), reading(80_000, 30)];
     expect(reasonsByRecord(records, [flag(2, "MileageDecrease")])).toEqual([
