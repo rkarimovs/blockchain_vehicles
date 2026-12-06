@@ -1,4 +1,5 @@
 export * from "./codeLists.ts";
+export * from "./contract.ts";
 export * from "./deployment.ts";
 export * from "./details.ts";
 export * from "./devAccounts.ts";
