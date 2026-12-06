@@ -94,8 +94,8 @@ pnpm contracts:deploy:local         # deploy + write ABI and addresses to packag
 pnpm contracts:export-abi           # regenerate the ABI module from the build, without deploying
 pnpm vehicle-id <VIN>               # print the keyed vehicle ID (reads CONSORTIUM_ID_KEY from .env)
 pnpm format:check                   # Prettier + forge fmt --check (pnpm format to fix)
-pnpm seed                           # (later) register orgs, load demo vehicles
-pnpm checker                        # (later) run the consistency checker loop
+pnpm seed                           # on a fresh deploy: register orgs, load demo vehicles, check flags
+pnpm checker                        # run the consistency checker loop
 pnpm web                            # (later) Next.js dev server
 pnpm baseline                       # (later) start the shared-database service
 pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md

@@ -8,8 +8,9 @@ Last updated: 6 December 2026.
 | ------------ | ----------------------------------------------------- |
 | 1 Foundation | Done, branch `phase-1-foundation` (pushed, no PR yet) |
 | 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)   |
-| Gate A       | Waiting for the humans' contract review               |
-| 3 Off-chain  | Not started; waits for Gate A                         |
+| Gate A       | Confirmed 6 December 2026                             |
+| 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
+| 4 Web        | In progress                                           |
 
 ## Done
 
@@ -21,16 +22,22 @@ Last updated: 6 December 2026.
 - Foundry project in `contracts/` with forge-std v1.17.0 and OpenZeppelin Contracts v5.6.1 as submodules; fuzz runs 1,000 with a fixed seed.
 - `VehicleHistory.sol` and `IVehicleHistory.sol`: all §5 rules. 114 Foundry tests (6 fuzz tests × 1,000 runs), 100% line, statement, branch and function coverage.
 - Slither 0.11.6: 5 results, all explained in ADR-0007.
+- Phase 3, `packages/shared`: content-addressed store (`store.ts`), reading derivation with effective values and derived epochs (`readings.ts`), checker rules C1–C4 as pure functions over a whole history (`checkerRules.ts`, 21 tests), evidence schema, ledger reader that decodes chain data with zod (`ledgerReader.ts`), detail schemas by record type, config loaders.
+- Phase 3, `services/checker`: library (`createChecker`) and polling CLI (`pnpm checker`). Processes `RecordSubmitted` events one at a time against the history as of that record (resolution 3.11), stores evidence before raising, keeps a block cursor tied to the contract address. 5 integration tests on Anvil.
+- Phase 3, `web`: Next.js app with only the store API routes so far (`POST /api/store`, `GET /api/store/[hash]`): hash format check, 10 MB limit, PDF/PNG/JPEG checked by magic bytes, plus text and JSON. 12 tests.
+- Phase 3, `config/`: `orgs.dev.json` (account indices, names, roles, countries; no keys), `checker.json`, `demo-vehicles.json` (synthetic VINs).
+- Phase 3, `scripts/scenarios/`: step definitions for S1–S11 and S13, a step executor shared by the seed and the Phase 5 runner, and an exact flag-set comparison (resolution 3.16).
+- Phase 3, `pnpm seed`: on a fresh deployment, registers 10 organisations, loads 10 demo vehicles (S1–S6, S8–S10, S13) with the checker running after every step, and checks every vehicle has exactly its expected flags. CI runs it after the deploy step.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
 
-- Nothing.
+- Phase 4: web pages (SPEC.md §8).
 
 ## Next
 
-- Gate A: the humans review the contract and its tests against SPEC.md §5.
-- Then Phase 3: store module and API routes, checker rules C1–C4, checker library and loop, `orgs.dev.json`, scenario step definitions, seed script.
+- Phase 5: scenario runner (`pnpm scenarios`, `docs/scenarios.md`), including S7 and S11, which the seed does not load (S11 pauses the whole contract).
+- Gate B after Phase 5.
 
 ## Open questions for the humans (SPEC.md §13)
 
@@ -43,6 +50,7 @@ Last updated: 6 December 2026.
 
 - `gh` (GitHub CLI) is not installed, so pull requests cannot be opened and CI results cannot be read from here. Phase branches are pushed; the humans open the PRs. CI has not yet run on GitHub.
 - The workflow triggers on pull requests and pushes to `main`, so pushing a phase branch alone does not run CI.
+- CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
 - CI does not run `pnpm scenarios` yet; the scenario runner arrives in Phase 5.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
 
@@ -54,6 +62,12 @@ Last updated: 6 December 2026.
 - Organisation roles accepted by `registerOrganisation` exclude `PAYER_ROLE`; it belongs to the stretch `QueryLedger` contract.
 - Dev accounts are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`) instead of storing private keys in `config/orgs.dev.json`. Phase 3 will list account indices, names and roles there, not keys.
 - `deactivateOrganisation` works while paused, like `registerOrganisation`; the spec only lists submissions and flag changes as paused.
+- The checker's entry point is `proposeFlags(history, config)` over the whole history, not `(vehicleHistory, newRecord, config)`. The checker reads the history up to the new record (resolution 3.11), so the newest record is the last one; rules that need neighbours (C3) see the full history this way.
+- The Next.js app was scaffolded in Phase 3, earlier than planned, only to host the store API routes.
+- `pnpm seed` refuses to run unless the deployment has no records; to reseed, redeploy. This keeps the expected flag sets exact.
+- S7 rolls back to 60,000 km so the scenario shows only the unauthorised attempts and the on-chain decrease, not a C3 unit-error hint as well.
+- A scenario's expected flags may say whether the cross-border badge must show (`crossBorder`), so S2, S3 and S10 test the badge too.
+- SPEC.md S2 now expects the C3 `PossibleUnitError` hint alongside the decrease (humans' decision, 6 December 2026).
 - Correction tests are named `test_C_1_…` because Solidity names cannot contain the hyphen in "C-1", and `C1` is the checker rule.
 
 ## Exceptions to the coding standards
