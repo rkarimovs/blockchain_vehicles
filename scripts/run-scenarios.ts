@@ -18,6 +18,7 @@ import {
 } from "./config.ts";
 import {
   registerDemoOrganisations,
+  ledgerContext,
   runAndCheck,
   type ScenarioResult,
 } from "./scenarios/environment.ts";
@@ -50,7 +51,7 @@ try {
       checkerStatePath: join(stateDirectory, `${scenario.id}.json`),
     };
     await registerDemoOrganisations(setup);
-    const result = await runAndCheck(scenario, setup);
+    const result = await runAndCheck(scenario, ledgerContext(setup));
     results.push(result);
     console.log(
       `${result.problems.length === 0 ? "ok  " : "FAIL"} ${scenario.id.padEnd(4)} ${scenario.title}`,

@@ -140,11 +140,11 @@ Steps:
 
 1. manufacturerDe stored "reading120k" as record 1
 2. garageLv stored "rollback" as record 2
-3. inspectorLv submit reverted with MissingRole
-4. outsider submit reverted with NotRegisteredOrganisation
+3. inspectorLv submit was refused with MissingRole
+4. outsider submit was refused with NotRegisteredOrganisation
 5. admin deactivated garageDe
-6. garageDe submit reverted with OrganisationInactive
-7. checker resolve reverted with MissingRole
+6. garageDe submit was refused with OrganisationInactive
+7. checker resolve was refused with MissingRole
 8. the vehicle has exactly 2 records
 
 Flags on the vehicle:
@@ -159,7 +159,7 @@ Steps:
 
 1. garageLv stored "original" as record 1
 2. admin granted GARAGE_ROLE to admin with grantRole only
-3. admin submit reverted with NotRegisteredOrganisation
+3. admin submit was refused with NotRegisteredOrganisation
 4. admin registered admin as Consortium Secretariat (GARAGE_ROLE)
 5. admin stored "adminRecord" as record 2
 6. anyone can read "original" (record 1)
@@ -195,7 +195,7 @@ Steps:
 1. manufacturerDe stored "reading2022" as record 1
 2. manufacturerDe stored "reading2023" as record 2
 3. garageLv stored "backfilled" as record 3
-4. on-chain state still points at "reading2023" (70,000 km)
+4. the stored vehicle state still points at "reading2023" (70,000 km)
 
 Flags on the vehicle:
 
@@ -208,10 +208,10 @@ Flags on the vehicle:
 Steps:
 
 1. garageLv stored "beforePause" as record 1
-2. admin paused the contract
-3. garageLv submit reverted with EnforcedPause
+2. admin paused submissions
+3. garageLv submit was refused with EnforcedPause
 4. anyone can read "beforePause" (record 1)
-5. admin unpaused the contract
+5. admin unpaused submissions
 6. garageLv stored "afterUnpause" as record 2
 7. the vehicle has exactly 2 records
 

@@ -9,6 +9,7 @@
     "@vlh/shared": "workspace:*",
     "viem": "2.58.10",
     "zod": "4.6.7",
-    "@vlh/checker": "workspace:*"
+    "@vlh/checker": "workspace:*",
+    "@vlh/baseline": "workspace:*"
   }
 }

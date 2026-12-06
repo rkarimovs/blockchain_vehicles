@@ -225,6 +225,9 @@ importers:
 
   scripts:
     dependencies:
+      '@vlh/baseline':
+        specifier: workspace:*
+        version: link:../services/baseline
       '@vlh/checker':
         specifier: workspace:*
         version: link:../services/checker

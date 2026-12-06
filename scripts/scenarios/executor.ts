@@ -1,39 +1,22 @@
-// Runs a scenario's steps against a deployment. The seed script and the scenario runner share it.
+// Runs a scenario's steps against a backend (ledger or baseline). The seed script, the scenario
+// runner and the comparison share it.
 import {
   DETAILS_SCHEMAS,
   eventTimeFromIso,
-  FLAG_REASONS,
-  odometerReplacementCall,
-  resolveFlagCall,
-  roleId,
-  sendContractCall,
-  simulateRevert,
-  submitRecordCall,
-  submittedRecordId,
-  vehicleHistoryAbi,
   vehicleIdFromVin,
   type ContentStore,
-  type ContractCall,
-  type DevOrganisations,
-  type LedgerReader,
-  type SigningWallet,
+  type RecordSubmission,
 } from "@vlh/shared";
-import type { Address, Hex, PublicClient } from "viem";
+import type { Hex } from "viem";
+import type { AttemptedWrite, ScenarioBackend } from "./backend.ts";
 import { runCheck } from "./checks.ts";
-import type { ActorKey, ReplaceStep, ResolveStep, Scenario, Step, SubmitStep } from "./types.ts";
+import type { ReplaceStep, ResolveStep, Scenario, Step, SubmitStep } from "./types.ts";
 
 /** What the executor needs from its caller. */
 export interface ExecutionContext {
-  publicClient: PublicClient;
-  walletFor(accountIndex: number): SigningWallet;
-  contractAddress: Address;
-  organisations: DevOrganisations;
+  backend: ScenarioBackend;
   store: ContentStore;
   consortiumIdKey: string;
-  /** Reads the same deployment, for check steps. */
-  reader: LedgerReader;
-  /** Runs after every step; the seed and runner call the checker here (resolution 3.11). */
-  afterStep(): Promise<void>;
 }
 
 /** The result of running a scenario's steps. */
@@ -60,7 +43,7 @@ export async function runScenario(
     } catch (error) {
       throw new Error(`${scenario.id} step ${index + 1} (${step.kind}) failed`, { cause: error });
     }
-    await context.afterStep();
+    await context.backend.afterStep();
   }
   return { vehicleId, recordIds, outcomes };
 }
@@ -70,16 +53,7 @@ function createStepExecutor(
   vehicleId: Hex,
   recordIds: Map<string, number>,
 ) {
-  const { publicClient, contractAddress, store } = context;
-
-  function walletOf(actor: ActorKey): SigningWallet {
-    const { organisations } = context;
-    if (actor === "admin") return context.walletFor(organisations.adminAccountIndex);
-    if (actor === "outsider") return context.walletFor(organisations.outsiderAccountIndex);
-    const organisation = organisations.organisations.find((candidate) => candidate.key === actor);
-    if (organisation === undefined) throw new Error(`Unknown actor "${actor}".`);
-    return context.walletFor(organisation.accountIndex);
-  }
+  const { backend, store } = context;
 
   function recordIdOf(label: string): number {
     const recordId = recordIds.get(label);
@@ -87,124 +61,95 @@ function createStepExecutor(
     return recordId;
   }
 
-  function documentHashOf(text: string | undefined): Hex | null {
-    return text === undefined ? null : store.putBytes(new TextEncoder().encode(text));
-  }
-
-  function submitCall(step: SubmitStep): ContractCall {
-    return submitRecordCall({
+  function submission(step: SubmitStep): RecordSubmission {
+    return {
       vehicleId,
       recordType: step.recordType,
       mileage: step.mileage,
       eventTime: eventTimeFromIso(step.at),
       detailsHash: store.putJson(DETAILS_SCHEMAS[step.recordType].parse(step.details)),
-      documentHash: documentHashOf(step.document),
+      documentHash:
+        step.document === undefined
+          ? null
+          : store.putBytes(new TextEncoder().encode(step.document)),
       correctsRecordId: step.corrects === undefined ? 0 : recordIdOf(step.corrects),
-    });
+    };
   }
 
-  function replaceCall(step: ReplaceStep): ContractCall {
-    return odometerReplacementCall({
+  function replacement(step: ReplaceStep) {
+    return {
       vehicleId,
       eventTime: eventTimeFromIso(step.at),
       oldReading: step.oldReading,
       newReading: step.newReading,
       detailsHash: store.putJson(DETAILS_SCHEMAS.OdometerReplacement.parse(step.details)),
       documentHash: store.putBytes(new TextEncoder().encode(step.document)),
-    });
+    };
   }
 
-  async function resolveCall(step: ResolveStep): Promise<ContractCall> {
-    const flagId = await findFlag(recordIdOf(step.record), step.reason);
-    return resolveFlagCall(flagId, step.resolution, store.putJson({ note: step.note }));
+  async function resolution(step: ResolveStep) {
+    const recordId = recordIdOf(step.record);
+    const { flags } = await backend.readHistory(vehicleId);
+    const flag = flags.find(
+      (candidate) => candidate.recordId === recordId && candidate.reason === step.reason,
+    );
+    if (flag === undefined) throw new Error(`Record ${recordId} has no ${step.reason} flag.`);
+    return {
+      flagId: flag.flagId,
+      resolution: step.resolution,
+      noteHash: store.putJson({ note: step.note }),
+    };
   }
 
-  async function findFlag(recordId: number, reason: ResolveStep["reason"]): Promise<number> {
-    const contract = { address: contractAddress, abi: vehicleHistoryAbi } as const;
-    const flagIds = await publicClient.readContract({
-      ...contract,
-      functionName: "getRecordFlagIds",
-      args: [BigInt(recordId)],
-    });
-    for (const flagId of flagIds) {
-      const flag = await publicClient.readContract({
-        ...contract,
-        functionName: "getFlag",
-        args: [flagId],
-      });
-      if (flag.reason === FLAG_REASONS.indexOf(reason)) return Number(flagId);
-    }
-    throw new Error(`Record ${recordId} has no ${reason} flag to resolve.`);
-  }
-
-  async function sendAs(actor: ActorKey, call: ContractCall) {
-    return sendContractCall(publicClient, walletOf(actor), contractAddress, call);
+  async function attemptedWrite(attempt: SubmitStep | ResolveStep): Promise<AttemptedWrite> {
+    return attempt.kind === "submit"
+      ? { kind: "submit", submission: submission(attempt) }
+      : { kind: "resolve", ...(await resolution(attempt)) };
   }
 
   return async function execute(step: Step): Promise<string> {
     switch (step.kind) {
       case "submit":
       case "replace": {
-        const call = step.kind === "submit" ? submitCall(step) : replaceCall(step);
-        const recordId = submittedRecordId(await sendAs(step.actor, call));
+        const recordId =
+          step.kind === "submit"
+            ? await backend.submit(step.actor, submission(step))
+            : await backend.replace(step.actor, replacement(step));
         recordIds.set(step.label, recordId);
         return `${step.actor} stored "${step.label}" as record ${recordId}`;
       }
-      case "resolve":
-        await sendAs(step.actor, await resolveCall(step));
+      case "resolve": {
+        const { flagId, resolution: outcome, noteHash } = await resolution(step);
+        await backend.resolve(step.actor, flagId, outcome, noteHash);
         return `${step.actor} resolved ${step.reason} on "${step.record}" as ${step.resolution}`;
+      }
       case "expectRevert": {
-        const attempt = step.attempt;
-        const call = attempt.kind === "submit" ? submitCall(attempt) : await resolveCall(attempt);
-        const reason = await simulateRevert(
-          publicClient,
-          walletOf(attempt.actor).account,
-          contractAddress,
-          call,
-        );
-        if (reason !== step.error) throw new Error(`Expected ${step.error}, got ${reason}.`);
-        return `${attempt.actor} ${attempt.kind} reverted with ${reason}`;
+        const { attempt } = step;
+        const expected =
+          backend.name === "baseline" ? (step.baselineError ?? step.error) : step.error;
+        const reason = await backend.attempt(attempt.actor, await attemptedWrite(attempt));
+        if (reason !== expected) throw new Error(`Expected ${expected}, got ${String(reason)}.`);
+        return `${attempt.actor} ${attempt.kind} was refused with ${reason}`;
       }
       case "pause":
       case "unpause":
-        await sendAs("admin", { functionName: step.kind, args: [] });
-        return `admin ${step.kind}d the contract`;
+        await backend.admin(step);
+        return `admin ${step.kind}d submissions`;
       case "deactivate":
-        await sendAs("admin", {
-          functionName: "deactivateOrganisation",
-          args: [walletOf(step.organisation).account.address],
-        });
+        await backend.admin(step);
         return `admin deactivated ${step.organisation}`;
       case "grantRole":
-        await sendAs("admin", {
-          functionName: "grantRole",
-          args: [roleId(step.role), walletOf(step.account).account.address],
-        });
+        await backend.admin(step);
         return `admin granted ${step.role} to ${step.account} with grantRole only`;
       case "register":
-        await sendAs("admin", {
-          functionName: "registerOrganisation",
-          args: [
-            walletOf(step.account).account.address,
-            roleId(step.role),
-            step.name,
-            step.countryCode,
-          ],
-        });
+        await backend.admin(step);
         return `admin registered ${step.account} as ${step.name} (${step.role})`;
       case "read":
       case "verifyDocument":
       case "expectRecord":
       case "expectRecordCount":
       case "expectVehicleState":
-        return runCheck(step, {
-          publicClient,
-          contractAddress,
-          reader: context.reader,
-          vehicleId,
-          recordIdOf,
-          addressOf: (actor) => walletOf(actor).account.address,
-        });
+        return runCheck(step, { backend, vehicleId, recordIdOf });
     }
   };
 }

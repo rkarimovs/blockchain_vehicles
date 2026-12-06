@@ -23,6 +23,8 @@ export const s07Unauthorised: Scenario = {
     {
       kind: "expectRevert",
       error: "NotRegisteredOrganisation",
+      // The baseline cannot tell an unregistered account apart: without an API key it is unknown.
+      baselineError: "Unauthenticated",
       attempt: service("outsiderService", "outsider", "2023-06-03", 61_000),
     },
     { kind: "deactivate", organisation: "garageDe" },

@@ -12,7 +12,9 @@ import {
 } from "@vlh/shared";
 import type { Address } from "viem";
 import type { LocalChain } from "../chain.ts";
+import type { ScenarioBackend } from "./backend.ts";
 import { runScenario, type ExecutionContext, type ScenarioRun } from "./executor.ts";
+import { createLedgerBackend, type LedgerBackendOptions } from "./ledgerBackend.ts";
 import { actualFlags, compareFlags, type ActualFlag } from "./expectations.ts";
 import type { Scenario } from "./types.ts";
 
@@ -53,8 +55,11 @@ export async function registerDemoOrganisations(setup: DeploymentSetup): Promise
   }
 }
 
-/** Builds the execution context: the checker runs after every step (resolution 3.11). */
-function executionContext(setup: DeploymentSetup): ExecutionContext {
+/** Builds the ledger backend; the checker runs after every step (resolution 3.11). */
+export function ledgerBackendFor(
+  setup: DeploymentSetup,
+  onReceipt?: LedgerBackendOptions["onReceipt"],
+): ScenarioBackend {
   const { chain, organisations } = setup;
   const checkerOrganisation = organisations.organisations.find(
     (entry) => entry.role === "CHECKER_ROLE",
@@ -69,15 +74,26 @@ function executionContext(setup: DeploymentSetup): ExecutionContext {
     config: setup.checkerConfig,
     statePath: setup.checkerStatePath,
   });
-  return {
+  return createLedgerBackend({
     publicClient: chain.publicClient,
     walletFor: chain.walletFor,
     contractAddress: setup.contractAddress,
     organisations,
-    store: setup.store,
-    consortiumIdKey: setup.consortiumIdKey,
     reader: createLedgerReader(chain.publicClient, setup.contractAddress, setup.deploymentBlock),
     afterStep: async () => void (await checker.processNewEvents()),
+    onReceipt,
+  });
+}
+
+/** The execution context for running scenarios on the ledger deployment in `setup`. */
+export function ledgerContext(
+  setup: DeploymentSetup,
+  onReceipt?: LedgerBackendOptions["onReceipt"],
+): ExecutionContext {
+  return {
+    backend: ledgerBackendFor(setup, onReceipt),
+    store: setup.store,
+    consortiumIdKey: setup.consortiumIdKey,
   };
 }
 
@@ -85,9 +101,8 @@ function executionContext(setup: DeploymentSetup): ExecutionContext {
  * failing step; the failure becomes a problem in the result. */
 export async function runAndCheck(
   scenario: Scenario,
-  setup: DeploymentSetup,
+  context: ExecutionContext,
 ): Promise<ScenarioResult> {
-  const context = executionContext(setup);
   let run: ScenarioRun;
   try {
     run = await runScenario(scenario, context);
@@ -99,7 +114,7 @@ export async function runAndCheck(
     const message = error instanceof Error ? error.message : String(error);
     return { scenario, outcomes: [], flags: [], recordCount: 0, problems: [`${message}${cause}`] };
   }
-  const history: VehicleHistory = await context.reader.readVehicleHistory(run.vehicleId);
+  const history: VehicleHistory = await context.backend.readHistory(run.vehicleId);
   const flags = actualFlags(history, run.recordIds);
   return {
     scenario,
