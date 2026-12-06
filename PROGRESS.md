@@ -4,21 +4,24 @@ Last updated: 6 December 2026.
 
 ## Status
 
-| Phase        | State                             |
-| ------------ | --------------------------------- |
-| 1 Foundation | Done, branch `phase-1-foundation` |
-| 2 Contract   | Next                              |
-| Gate A       | Not reached                       |
+| Phase        | State                                                 |
+| ------------ | ----------------------------------------------------- |
+| 1 Foundation | Done, branch `phase-1-foundation` (pushed, no PR yet) |
+| 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)   |
+| Gate A       | Waiting for the humans' contract review               |
+| 3 Off-chain  | Not started; waits for Gate A                         |
 
 ## Done
 
 - Repository: initial commit on `main`; spec resolutions from the pre-build review applied to SPEC.md 1.1 and CLAUDE.md.
-- ADRs 0001–0006 in `docs/adr/`.
+- ADRs 0001–0007 in `docs/adr/`.
 - pnpm workspace (`packages/shared`, `scripts`), strict TypeScript 6.0.3, ESLint, Prettier.
-- `packages/shared`: VIN normalisation, vehicle ID (HMAC-SHA256), canonical JSON hashing, detail schemas and code lists, with vitest tests using fixed vectors computed independently (Python `hmac`, `cast keccak`).
-- `scripts/vehicle-id.ts` runs with plain `node` and imports `@vlh/shared`, proving type stripping works across workspace packages.
-- Foundry project in `contracts/` with forge-std v1.17.0 and OpenZeppelin Contracts v5.6.1 as submodules; fuzz runs set to 1,000 with a fixed seed.
-- Docker Compose `anvil` service, `.env.example`, GitHub Actions CI.
+- `packages/shared`: VIN normalisation, vehicle ID (HMAC-SHA256), canonical JSON hashing, detail schemas and code lists, contract mirrors (enums, roles, record type → role), guarded dev accounts, generated ABI and deployment address. Unit tests use fixed vectors computed independently (Python `hmac`, `cast keccak`); mirror tests compare with the Foundry AST and ABI; an integration test compares with a contract deployed on Anvil.
+- `scripts/`: `vehicle-id.ts`, `deploy-local.ts`, `export-abi.ts`; all run with plain `node` (type stripping).
+- Foundry project in `contracts/` with forge-std v1.17.0 and OpenZeppelin Contracts v5.6.1 as submodules; fuzz runs 1,000 with a fixed seed.
+- `VehicleHistory.sol` and `IVehicleHistory.sol`: all §5 rules. 114 Foundry tests (6 fuzz tests × 1,000 runs), 100% line, statement, branch and function coverage.
+- Slither 0.11.6: 5 results, all explained in ADR-0007.
+- Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
 
@@ -26,7 +29,8 @@ Last updated: 6 December 2026.
 
 ## Next
 
-- Phase 2: `VehicleHistory.sol`, Foundry tests including fuzz tests, gas report, deploy script, ABI export.
+- Gate A: the humans review the contract and its tests against SPEC.md §5.
+- Then Phase 3: store module and API routes, checker rules C1–C4, checker library and loop, `orgs.dev.json`, scenario step definitions, seed script.
 
 ## Open questions for the humans (SPEC.md §13)
 
@@ -37,12 +41,24 @@ Last updated: 6 December 2026.
 
 ## Issues
 
-- `gh` (GitHub CLI) is not installed, so pull requests cannot be opened from here. Phase branches are pushed; the humans open the PRs.
+- `gh` (GitHub CLI) is not installed, so pull requests cannot be opened and CI results cannot be read from here. Phase branches are pushed; the humans open the PRs. CI has not yet run on GitHub.
+- The workflow triggers on pull requests and pushes to `main`, so pushing a phase branch alone does not run CI.
 - CI does not run `pnpm scenarios` yet; the scenario runner arrives in Phase 5.
+- Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
 
-## Deviations from the spec
+## Deviations from the spec and assumptions
 
 - CLAUDE.md and SPEC.md are excluded from Prettier, which would pad every table and bury real changes in the diff.
+- Added rule F4 to SPEC.md §5 to give the agreed "smaller defaults" (resolution 3.17) a rule ID.
+- `submitRecord` reverts with `MileageWithoutHasMileage` when `hasMileage` is false but `mileage` is not 0. Not in the spec; treated as malformed input (design rule 2). Needs the humans' confirmation.
+- Organisation roles accepted by `registerOrganisation` exclude `PAYER_ROLE`; it belongs to the stretch `QueryLedger` contract.
+- Dev accounts are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`) instead of storing private keys in `config/orgs.dev.json`. Phase 3 will list account indices, names and roles there, not keys.
+- `deactivateOrganisation` works while paused, like `registerOrganisation`; the spec only lists submissions and flag changes as paused.
+- Correction tests are named `test_C_1_…` because Solidity names cannot contain the hyphen in "C-1", and `C1` is the checker rule.
+
+## Exceptions to the coding standards
+
+- `contracts/src/VehicleHistory.sol` is about 440 lines, above the ~300-line guideline. About a third is NatSpec and blank lines; splitting the rule logic across files would make it harder to read against §5.
 
 ## Contract design note (Phase 2)
 
