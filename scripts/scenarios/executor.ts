@@ -3,7 +3,6 @@ import {
   DETAILS_SCHEMAS,
   eventTimeFromIso,
   FLAG_REASONS,
-  hashDocument,
   odometerReplacementCall,
   resolveFlagCall,
   roleId,
@@ -16,9 +15,11 @@ import {
   type ContentStore,
   type ContractCall,
   type DevOrganisations,
+  type LedgerReader,
   type SigningWallet,
 } from "@vlh/shared";
 import type { Address, Hex, PublicClient } from "viem";
+import { runCheck } from "./checks.ts";
 import type { ActorKey, ReplaceStep, ResolveStep, Scenario, Step, SubmitStep } from "./types.ts";
 
 /** What the executor needs from its caller. */
@@ -29,6 +30,8 @@ export interface ExecutionContext {
   organisations: DevOrganisations;
   store: ContentStore;
   consortiumIdKey: string;
+  /** Reads the same deployment, for check steps. */
+  reader: LedgerReader;
   /** Runs after every step; the seed and runner call the checker here (resolution 3.11). */
   afterStep(): Promise<void>;
 }
@@ -55,7 +58,7 @@ export async function runScenario(
     try {
       outcomes.push(await executor(step));
     } catch (error) {
-      throw new Error(`${scenario.id} step ${index + 1} (${step.kind}) failed.`, { cause: error });
+      throw new Error(`${scenario.id} step ${index + 1} (${step.kind}) failed`, { cause: error });
     }
     await context.afterStep();
   }
@@ -189,28 +192,19 @@ function createStepExecutor(
           ],
         });
         return `admin registered ${step.account} as ${step.name} (${step.role})`;
-      case "read": {
-        const contract = { address: contractAddress, abi: vehicleHistoryAbi } as const;
-        await publicClient.readContract({
-          ...contract,
-          functionName: "getRecord",
-          args: [BigInt(recordIdOf(step.record))],
+      case "read":
+      case "verifyDocument":
+      case "expectRecord":
+      case "expectRecordCount":
+      case "expectVehicleState":
+        return runCheck(step, {
+          publicClient,
+          contractAddress,
+          reader: context.reader,
+          vehicleId,
+          recordIdOf,
+          addressOf: (actor) => walletOf(actor).account.address,
         });
-        return `read "${step.record}"`;
-      }
-      case "verifyDocument": {
-        const record = await publicClient.readContract({
-          address: contractAddress,
-          abi: vehicleHistoryAbi,
-          functionName: "getRecord",
-          args: [BigInt(recordIdOf(step.record))],
-        });
-        const matches =
-          record.documentHash === hashDocument(new TextEncoder().encode(step.content));
-        if (matches !== step.expectMatch)
-          throw new Error(`Document match was ${matches}, expected ${step.expectMatch}.`);
-        return `document ${matches ? "matches" : "does not match"} "${step.record}"`;
-      }
     }
   };
 }

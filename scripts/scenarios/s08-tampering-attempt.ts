@@ -28,6 +28,9 @@ export const s08TamperingAttempt: Scenario = {
     },
     service("adminRecord", "admin", "2023-02-01", 45_000),
     { kind: "read", record: "original" },
+    { kind: "expectRecord", record: "original", submitter: "garageLv", effectiveMileage: 30_000 },
+    { kind: "expectRecord", record: "adminRecord", submitter: "admin" },
+    { kind: "expectRecordCount", count: 2 },
   ],
   expectedFlags: [],
 };

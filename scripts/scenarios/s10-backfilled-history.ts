@@ -11,6 +11,7 @@ export const s10BackfilledHistory: Scenario = {
     connectedCarReading("reading2022", "2022-01-10", 50_000),
     connectedCarReading("reading2023", "2023-01-10", 70_000),
     service("backfilled", "garageLv", "2022-07-10", 45_000),
+    { kind: "expectVehicleState", lastMileageRecord: "reading2023", lastMileage: 70_000 },
   ],
   expectedFlags: [
     { record: "backfilled", reason: "MileageDecrease", raisedBy: "checker", crossBorder: true },

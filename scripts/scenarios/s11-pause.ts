@@ -17,6 +17,7 @@ export const s11Pause: Scenario = {
     { kind: "read", record: "beforePause" },
     { kind: "unpause" },
     service("afterUnpause", "garageLv", "2024-02-10", 32_000),
+    { kind: "expectRecordCount", count: 2 },
   ],
   expectedFlags: [],
 };

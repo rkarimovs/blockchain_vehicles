@@ -21,6 +21,8 @@ export const s05TypoCorrection: Scenario = {
       "Garage confirmed a typing error; corrected to 41,200 km.",
     ),
     connectedCarReading("reading43000", "2022-09-01", 43_000),
+    { kind: "read", record: "typo" },
+    { kind: "expectRecord", record: "typo", effectiveMileage: 41_200 },
   ],
   expectedFlags: [
     {

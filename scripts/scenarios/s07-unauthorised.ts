@@ -39,6 +39,7 @@ export const s07Unauthorised: Scenario = {
         actor: "checker",
       },
     },
+    { kind: "expectRecordCount", count: 2 },
   ],
   expectedFlags: [{ record: "rollback", reason: "MileageDecrease", raisedBy: "contract" }],
 };

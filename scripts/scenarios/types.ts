@@ -71,10 +71,26 @@ export type AdminStep =
       countryCode: string;
     };
 
-/** Checks that do not change state. */
+/** Checks that do not change state; each throws if the ledger does not match. */
 export type CheckStep =
   | { kind: "read"; record: string }
-  | { kind: "verifyDocument"; record: string; content: string; expectMatch: boolean };
+  | { kind: "verifyDocument"; record: string; content: string; expectMatch: boolean }
+  | {
+      kind: "expectRecord";
+      record: string;
+      /** Organisation (or admin) whose address must be the submitter. */
+      submitter?: ActorKey;
+      /** Derived odometer epoch of the reading (SPEC.md §4.3). */
+      epoch?: number;
+      /** Effective mileage: the latest correction's value, or the record's own. */
+      effectiveMileage?: number;
+      /** Old reading from the OdometerReplaced event. */
+      oldOdometerReading?: number;
+    }
+  /** The vehicle has exactly this many records, so failed attempts stored nothing. */
+  | { kind: "expectRecordCount"; count: number }
+  /** The on-chain VehicleState still points at this record (rule M3). */
+  | { kind: "expectVehicleState"; lastMileageRecord: string; lastMileage: number };
 
 /** One step of a scenario. */
 export type Step =
