@@ -3,8 +3,7 @@
 // anvil_setStorageAt. Reads then return the edited values, but the transaction that submitted the
 // record and the FlagRaised event stay in the chain's history and contradict them. With several
 // independent consortium nodes, the edit would also exist on one node only (not shown here).
-import { createLedgerReader, vehicleHistoryAbi, type ContentStore } from "@vlh/shared";
-import { deployVehicleHistory } from "@vlh/shared/artifact";
+import { createLedgerReader, vehicleHistoryAbi } from "@vlh/shared";
 import {
   createTestClient,
   decodeFunctionData,
@@ -19,9 +18,10 @@ import {
 import { foundry } from "viem/chains";
 import type { LocalChain } from "../chain.ts";
 import {
+  freshDeployment,
   ledgerContext,
-  registerDemoOrganisations,
   type DeploymentSetup,
+  type SharedSetup,
 } from "../scenarios/environment.ts";
 import { runScenario } from "../scenarios/executor.ts";
 import { summarise, TAMPER_SCENARIO, TAMPERED_MILEAGE, type TamperResult } from "./common.ts";
@@ -49,23 +49,15 @@ function withUint32(word: bigint, shift: bigint, value: number): bigint {
 
 /** What the ledger demonstration needs. */
 export interface LedgerTamperOptions {
-  chain: LocalChain;
   rpcUrl: string;
-  setup: Omit<DeploymentSetup, "contractAddress" | "deploymentBlock">;
-  store: ContentStore;
+  shared: SharedSetup;
+  checkerStatePath: string;
 }
 
 /** Runs the tamper demonstration on a fresh deployment. */
 export async function tamperWithLedger(options: LedgerTamperOptions): Promise<TamperResult> {
-  const { chain } = options;
-  const admin = chain.walletFor(options.setup.organisations.adminAccountIndex);
-  const deployed = await deployVehicleHistory(admin, chain.publicClient, admin.account.address);
-  const setup: DeploymentSetup = {
-    ...options.setup,
-    contractAddress: deployed.address,
-    deploymentBlock: deployed.deploymentBlock,
-  };
-  await registerDemoOrganisations(setup);
+  const { chain } = options.shared;
+  const setup = await freshDeployment(options.shared, options.checkerStatePath);
   const context = ledgerContext(setup);
   const run = await runScenario(TAMPER_SCENARIO, context);
   await context.backend.afterStep();

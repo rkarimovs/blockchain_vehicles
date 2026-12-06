@@ -36,10 +36,9 @@ export async function runTamperDemonstrations(): Promise<TamperResult[]> {
       databasePath: join(directory, "baseline.sqlite"),
     });
     const ledger = await tamperWithLedger({
-      chain,
       rpcUrl: chainConfig.rpcUrl,
-      store: shared.store,
-      setup: { ...shared, chain, checkerStatePath: join(directory, "checker-state.json") },
+      shared: { ...shared, chain },
+      checkerStatePath: join(directory, "checker-state.json"),
     });
     return [baseline, ledger];
   } finally {

@@ -10,6 +10,7 @@ import {
   type DevOrganisations,
   type VehicleHistory,
 } from "@vlh/shared";
+import { deployVehicleHistory } from "@vlh/shared/artifact";
 import type { Address } from "viem";
 import type { LocalChain } from "../chain.ts";
 import type { ScenarioBackend } from "./backend.ts";
@@ -53,6 +54,33 @@ export async function registerDemoOrganisations(setup: DeploymentSetup): Promise
       args: [account, roleId(organisation.role), organisation.name, organisation.countryCode],
     });
   }
+}
+
+/** Settings shared by every fresh deployment. */
+export type SharedSetup = Omit<
+  DeploymentSetup,
+  "contractAddress" | "deploymentBlock" | "checkerStatePath"
+>;
+
+/** Deploys a fresh contract from the admin account and registers the demo organisations. */
+export async function freshDeployment(
+  shared: SharedSetup,
+  checkerStatePath: string,
+): Promise<DeploymentSetup> {
+  const admin = shared.chain.walletFor(shared.organisations.adminAccountIndex);
+  const deployed = await deployVehicleHistory(
+    admin,
+    shared.chain.publicClient,
+    admin.account.address,
+  );
+  const setup = {
+    ...shared,
+    contractAddress: deployed.address,
+    deploymentBlock: deployed.deploymentBlock,
+    checkerStatePath,
+  };
+  await registerDemoOrganisations(setup);
+  return setup;
 }
 
 /** Builds the ledger backend; the checker runs after every step (resolution 3.11). */

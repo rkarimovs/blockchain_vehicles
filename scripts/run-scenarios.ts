@@ -3,7 +3,6 @@
 // recorded in packages/shared is not touched.
 // Usage: pnpm scenarios (needs Anvil and pnpm contracts:build)
 import { openContentStore } from "@vlh/shared";
-import { deployVehicleHistory } from "@vlh/shared/artifact";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,10 +16,11 @@ import {
   REPOSITORY_ROOT,
 } from "./config.ts";
 import {
-  registerDemoOrganisations,
+  freshDeployment,
   ledgerContext,
   runAndCheck,
   type ScenarioResult,
+  type SharedSetup,
 } from "./scenarios/environment.ts";
 import { ALL_SCENARIOS } from "./scenarios/index.ts";
 import { scenarioReport } from "./scenarios/report.ts";
@@ -28,11 +28,9 @@ import { scenarioReport } from "./scenarios/report.ts";
 const REPORT_PATH = join(REPOSITORY_ROOT, "docs/scenarios.md");
 
 const chain = await connectLocalChain(readChainConfig());
-const organisations = readDevOrganisations();
-const admin = chain.walletFor(organisations.adminAccountIndex);
-const shared = {
+const shared: SharedSetup = {
   chain,
-  organisations,
+  organisations: readDevOrganisations(),
   store: openContentStore(DATA_PATHS.storeDirectory),
   consortiumIdKey: readConsortiumIdKey(),
   checkerConfig: readCheckerConfig(),
@@ -43,14 +41,7 @@ const stateDirectory = mkdtempSync(join(tmpdir(), "vlh-scenarios-"));
 const results: ScenarioResult[] = [];
 try {
   for (const scenario of ALL_SCENARIOS) {
-    const deployed = await deployVehicleHistory(admin, chain.publicClient, admin.account.address);
-    const setup = {
-      ...shared,
-      contractAddress: deployed.address,
-      deploymentBlock: deployed.deploymentBlock,
-      checkerStatePath: join(stateDirectory, `${scenario.id}.json`),
-    };
-    await registerDemoOrganisations(setup);
+    const setup = await freshDeployment(shared, join(stateDirectory, `${scenario.id}.json`));
     const result = await runAndCheck(scenario, ledgerContext(setup));
     results.push(result);
     console.log(
