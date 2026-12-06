@@ -29,12 +29,12 @@ Ledger: 12 of 12 passed. Baseline: 11 of 11 run passed (1 skipped as contract me
 
 | Record type | Ledger mean | Ledger p95 | Baseline mean | Baseline p95 |
 | --- | ---: | ---: | ---: | ---: |
-| VehicleReading | 17.03 | 17.72 | 0.45 | 0.77 |
-| Service | 17.63 | 18.50 | 0.36 | 0.47 |
-| Inspection | 18.13 | 18.72 | 0.36 | 0.48 |
-| Accident | 18.67 | 19.40 | 0.33 | 0.41 |
-| OwnershipTransfer | 19.15 | 20.00 | 0.33 | 0.43 |
-| OdometerReplacement | 19.57 | 20.46 | 0.34 | 0.43 |
+| VehicleReading | 11.42 | 12.12 | 0.45 | 0.78 |
+| Service | 12.17 | 12.86 | 0.38 | 0.50 |
+| Inspection | 12.53 | 13.32 | 0.35 | 0.43 |
+| Accident | 13.33 | 13.98 | 0.34 | 0.46 |
+| OwnershipTransfer | 13.99 | 14.80 | 0.34 | 0.46 |
+| OdometerReplacement | 14.48 | 15.18 | 0.35 | 0.45 |
 
 ## 3. Gas (ledger)
 
