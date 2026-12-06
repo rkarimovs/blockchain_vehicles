@@ -50,6 +50,29 @@ contract AccessControlTest is VehicleHistoryTestBase {
         );
     }
 
+    /// @dev Scenario S8: the admin's grantRole-only submission reverts; after registering its own
+    /// account, its record is stored and attributed to the admin's address and registry entry.
+    function test_AC1_adminSubmissionNeedsRegistryEntryAndIsAttributable() public {
+        bytes32 garageRole = history.GARAGE_ROLE();
+        vm.startPrank(admin);
+        history.grantRole(garageRole, admin);
+        vm.expectRevert(
+            abi.encodeWithSelector(IVehicleHistory.NotRegisteredOrganisation.selector, admin)
+        );
+        history.submitRecord(
+            VEHICLE, IVehicleHistory.RecordType.Service, true, 1000, START_TIME, DETAILS, 0, 0
+        );
+
+        history.registerOrganisation(admin, garageRole, "Consortium Secretariat", "LV");
+        uint64 recordId = history.submitRecord(
+            VEHICLE, IVehicleHistory.RecordType.Service, true, 1000, START_TIME, DETAILS, 0, 0
+        );
+        vm.stopPrank();
+
+        assertEq(history.getRecord(recordId).submitter, admin);
+        assertEq(history.getOrganisation(admin).name, "Consortium Secretariat");
+    }
+
     function test_AC1_unregisteredAccountCannotRecordReplacement() public {
         vm.prank(outsider);
         vm.expectRevert(
