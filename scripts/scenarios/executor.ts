@@ -1,27 +1,30 @@
 // Runs a scenario's steps against a deployment. The seed script and the scenario runner share it.
 import {
   DETAILS_SCHEMAS,
+  eventTimeFromIso,
   FLAG_REASONS,
   hashDocument,
-  RECORD_TYPES,
-  RESOLUTIONS,
+  odometerReplacementCall,
+  resolveFlagCall,
   roleId,
+  sendContractCall,
+  simulateRevert,
+  submitRecordCall,
+  submittedRecordId,
   vehicleHistoryAbi,
   vehicleIdFromVin,
   type ContentStore,
+  type ContractCall,
   type DevOrganisations,
+  type SigningWallet,
 } from "@vlh/shared";
 import type { Address, Hex, PublicClient } from "viem";
-import type { DevWallet } from "../chain.ts";
-import { revertReason, send, submittedRecordId, type ContractCall } from "./contractCalls.ts";
 import type { ActorKey, ReplaceStep, ResolveStep, Scenario, Step, SubmitStep } from "./types.ts";
-
-const ZERO_HASH: Hex = `0x${"0".repeat(64)}`;
 
 /** What the executor needs from its caller. */
 export interface ExecutionContext {
   publicClient: PublicClient;
-  walletFor(accountIndex: number): DevWallet;
+  walletFor(accountIndex: number): SigningWallet;
   contractAddress: Address;
   organisations: DevOrganisations;
   store: ContentStore;
@@ -66,7 +69,7 @@ function createStepExecutor(
 ) {
   const { publicClient, contractAddress, store } = context;
 
-  function walletOf(actor: ActorKey): DevWallet {
+  function walletOf(actor: ActorKey): SigningWallet {
     const { organisations } = context;
     if (actor === "admin") return context.walletFor(organisations.adminAccountIndex);
     if (actor === "outsider") return context.walletFor(organisations.outsiderAccountIndex);
@@ -81,53 +84,39 @@ function createStepExecutor(
     return recordId;
   }
 
-  function documentHashOf(text: string | undefined): Hex {
-    return text === undefined ? ZERO_HASH : store.putBytes(new TextEncoder().encode(text));
+  function documentHashOf(text: string | undefined): Hex | null {
+    return text === undefined ? null : store.putBytes(new TextEncoder().encode(text));
   }
 
   function submitCall(step: SubmitStep): ContractCall {
-    const detailsHash = store.putJson(DETAILS_SCHEMAS[step.recordType].parse(step.details));
-    const correctsRecordId = step.corrects === undefined ? 0 : recordIdOf(step.corrects);
-    return {
-      functionName: "submitRecord",
-      args: [
-        vehicleId,
-        RECORD_TYPES.indexOf(step.recordType),
-        step.mileage !== null,
-        step.mileage ?? 0,
-        toEventTime(step.at),
-        detailsHash,
-        documentHashOf(step.document),
-        BigInt(correctsRecordId),
-      ],
-    };
+    return submitRecordCall({
+      vehicleId,
+      recordType: step.recordType,
+      mileage: step.mileage,
+      eventTime: eventTimeFromIso(step.at),
+      detailsHash: store.putJson(DETAILS_SCHEMAS[step.recordType].parse(step.details)),
+      documentHash: documentHashOf(step.document),
+      correctsRecordId: step.corrects === undefined ? 0 : recordIdOf(step.corrects),
+    });
   }
 
   function replaceCall(step: ReplaceStep): ContractCall {
-    const detailsHash = store.putJson(DETAILS_SCHEMAS.OdometerReplacement.parse(step.details));
-    return {
-      functionName: "recordOdometerReplacement",
-      args: [
-        vehicleId,
-        toEventTime(step.at),
-        step.oldReading,
-        step.newReading,
-        detailsHash,
-        documentHashOf(step.document),
-      ],
-    };
+    return odometerReplacementCall({
+      vehicleId,
+      eventTime: eventTimeFromIso(step.at),
+      oldReading: step.oldReading,
+      newReading: step.newReading,
+      detailsHash: store.putJson(DETAILS_SCHEMAS.OdometerReplacement.parse(step.details)),
+      documentHash: store.putBytes(new TextEncoder().encode(step.document)),
+    });
   }
 
   async function resolveCall(step: ResolveStep): Promise<ContractCall> {
     const flagId = await findFlag(recordIdOf(step.record), step.reason);
-    const noteHash = store.putJson({ note: step.note });
-    return {
-      functionName: "resolveFlag",
-      args: [flagId, RESOLUTIONS.indexOf(step.resolution), noteHash],
-    };
+    return resolveFlagCall(flagId, step.resolution, store.putJson({ note: step.note }));
   }
 
-  async function findFlag(recordId: number, reason: ResolveStep["reason"]): Promise<bigint> {
+  async function findFlag(recordId: number, reason: ResolveStep["reason"]): Promise<number> {
     const contract = { address: contractAddress, abi: vehicleHistoryAbi } as const;
     const flagIds = await publicClient.readContract({
       ...contract,
@@ -140,13 +129,13 @@ function createStepExecutor(
         functionName: "getFlag",
         args: [flagId],
       });
-      if (flag.reason === FLAG_REASONS.indexOf(reason)) return flagId;
+      if (flag.reason === FLAG_REASONS.indexOf(reason)) return Number(flagId);
     }
     throw new Error(`Record ${recordId} has no ${reason} flag to resolve.`);
   }
 
   async function sendAs(actor: ActorKey, call: ContractCall) {
-    return send(publicClient, walletOf(actor), contractAddress, call);
+    return sendContractCall(publicClient, walletOf(actor), contractAddress, call);
   }
 
   return async function execute(step: Step): Promise<string> {
@@ -164,7 +153,7 @@ function createStepExecutor(
       case "expectRevert": {
         const attempt = step.attempt;
         const call = attempt.kind === "submit" ? submitCall(attempt) : await resolveCall(attempt);
-        const reason = await revertReason(
+        const reason = await simulateRevert(
           publicClient,
           walletOf(attempt.actor),
           contractAddress,
@@ -224,11 +213,4 @@ function createStepExecutor(
       }
     }
   };
-}
-
-/** ISO date or date-time (UTC) to unix seconds. */
-function toEventTime(at: string): bigint {
-  const milliseconds = Date.parse(at.includes("T") ? at : `${at}T00:00:00Z`);
-  if (Number.isNaN(milliseconds)) throw new Error(`Invalid event time "${at}".`);
-  return BigInt(milliseconds / 1000);
 }

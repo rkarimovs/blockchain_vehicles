@@ -12,6 +12,7 @@ export * from "./hashing.ts";
 export * from "./jsonConfig.ts";
 export * from "./ledgerReader.ts";
 export * from "./ledgerTypes.ts";
+export * from "./ledgerWriter.ts";
 export * from "./limits.ts";
 export * from "./readings.ts";
 export * from "./store.ts";
