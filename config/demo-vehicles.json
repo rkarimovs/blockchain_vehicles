@@ -1,0 +1,52 @@
+[
+  {
+    "scenarioId": "S1",
+    "vin": "ZZZDEM00S10000001",
+    "description": "Clean five-year history from five kinds of organisation; no flags."
+  },
+  {
+    "scenarioId": "S2",
+    "vin": "ZZZDEM00S20000002",
+    "description": "Rollback in one country: 120,000 km, then 80,000 km a month later."
+  },
+  {
+    "scenarioId": "S3",
+    "vin": "ZZZDEM00S30000003",
+    "description": "Cross-border import from Germany to Latvia with a rolled-back odometer."
+  },
+  {
+    "scenarioId": "S4",
+    "vin": "ZZZDEM00S40000004",
+    "description": "Legitimate odometer replacement with a supporting document; no flags."
+  },
+  {
+    "scenarioId": "S5",
+    "vin": "ZZZDEM00S50000005",
+    "description": "Typo 412,000 instead of 41,200, corrected by the garage and resolved."
+  },
+  {
+    "scenarioId": "S6",
+    "vin": "ZZZDEM00S60000006",
+    "description": "Miles entered as kilometres; the reviewer resolves it as a unit error."
+  },
+  {
+    "scenarioId": "S8",
+    "vin": "ZZZDEM00S80000008",
+    "description": "The admin registers itself as a garage and submits a record, which is attributable."
+  },
+  {
+    "scenarioId": "S9",
+    "vin": "ZZZDEM00S90000009",
+    "description": "Garage invoice stored by hash; an altered copy does not match."
+  },
+  {
+    "scenarioId": "S10",
+    "vin": "ZZZDEM0S100000010",
+    "description": "A late-arriving record lower than the reading before it."
+  },
+  {
+    "scenarioId": "S13",
+    "vin": "ZZZDEM0S130000013",
+    "description": "Odometer replacement stating an old reading far below the last reading."
+  }
+]

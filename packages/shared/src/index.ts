@@ -2,6 +2,7 @@ export * from "./checkerConfig.ts";
 export * from "./checkerRules.ts";
 export * from "./codeLists.ts";
 export * from "./contract.ts";
+export * from "./demoVehicles.ts";
 export * from "./deployment.ts";
 export * from "./details.ts";
 export * from "./devAccounts.ts";

@@ -5,6 +5,7 @@ import {
   ODOMETER_REPLACEMENT_REASONS,
   SERVICE_WORK_ITEMS,
 } from "./codeLists.ts";
+import type { RecordTypeName } from "./contract.ts";
 import { MAX_MILEAGE_KM } from "./limits.ts";
 
 // Off-chain detail schemas per record type (SPEC.md §4.2). All objects are strict, so an extra
@@ -61,3 +62,13 @@ export const odometerReplacementDetailsSchema = z.strictObject({
   oldOdometerReading: z.number().int().min(0).max(MAX_MILEAGE_KM),
   reason: z.enum(ODOMETER_REPLACEMENT_REASONS),
 });
+
+/** The details schema for each record type, so callers can validate details before hashing. */
+export const DETAILS_SCHEMAS = {
+  VehicleReading: vehicleReadingDetailsSchema,
+  Service: serviceDetailsSchema,
+  Inspection: inspectionDetailsSchema,
+  Accident: accidentDetailsSchema,
+  OwnershipTransfer: ownershipTransferDetailsSchema,
+  OdometerReplacement: odometerReplacementDetailsSchema,
+} as const satisfies Record<RecordTypeName, z.ZodType>;
