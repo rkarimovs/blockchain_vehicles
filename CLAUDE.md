@@ -114,8 +114,8 @@ Five students must present and defend every part of this code, so it has to be s
 ### No repetition
 
 - Each fact has one source of truth:
-  - Record types, roles, flag reasons and resolutions are defined in Solidity. Their TypeScript mirrors live only in `packages/shared`, with a test that checks they match the ABI.
-  - The record type → role mapping, detail schemas, hashing, vehicle ID and checker rules live only in `packages/shared`.
+  - Record types, roles, flag reasons, resolutions and the record type → role mapping (the contract's `requiredRole(RecordType)` view) are defined in Solidity. Their TypeScript mirrors live only in `packages/shared`, with a test that checks they match the ABI.
+  - Detail schemas, hashing, vehicle ID, epoch derivation and checker rules live only in `packages/shared`.
   - Each app reads its configuration (RPC URL, chain ID, contract address) in one module.
 - Before writing a helper, look for an existing one. When a second copy of some logic would appear in web, checker, baseline or scripts, move it to `packages/shared` instead.
 - Do not merge code that only looks alike. Two pieces that change for different reasons stay separate.
@@ -135,7 +135,7 @@ Five students must present and defend every part of this code, so it has to be s
 - Use OpenZeppelin for access control and pausing; do not hand-roll either.
 - No `tx.origin`, `delegatecall`, `selfdestruct`, inline assembly, external calls or payable functions. No `unchecked` block unless a comment justifies it and a test covers it.
 - No unbounded loops in state-changing functions.
-- Use `block.timestamp` only for `submittedAt` and the future-time check (rule V2).
+- Record `block.timestamp` in every `*At` field (`submittedAt`, `raisedAt`, `resolvedAt`, `registeredAt`); use it in logic only for the future-time check (rule V2).
 - Run Slither if it installs cleanly. Fix each finding, or record in an ADR why it does not apply.
 
 ### Secure coding: TypeScript, web and services
