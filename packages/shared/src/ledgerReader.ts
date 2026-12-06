@@ -81,6 +81,16 @@ export interface LedgerReader {
   readVehicleHistory(vehicleId: Hex, upToRecordId?: number): Promise<VehicleHistory>;
   /** Returns a registry entry, or undefined if the account was never registered. */
   readOrganisation(account: Address): Promise<OrganisationInfo | undefined>;
+  /** Every organisation ever registered, active or not, in registration order. */
+  readOrganisations(): Promise<OrganisationInfo[]>;
+  /** Every flag in the deployment, in flag ID order. */
+  readAllFlags(): Promise<LedgerFlag[]>;
+  /** The vehicle a record belongs to. */
+  readVehicleIdOfRecord(recordId: number): Promise<Hex>;
+  /** Transaction hash of each of the vehicle's records, by record ID. */
+  readRecordTransactions(vehicleId: Hex): Promise<Map<number, Hex>>;
+  /** Whether the admin has paused submissions and flag changes. */
+  isPaused(): Promise<boolean>;
 }
 
 /** Creates a reader for the contract at `contractAddress`, deployed in `deploymentBlock`. */
@@ -196,5 +206,62 @@ export function createLedgerReader(
     return { vehicleId, records, flags, organisations };
   }
 
-  return { readVehicleHistory, readOrganisation };
+  async function readOrganisations(): Promise<OrganisationInfo[]> {
+    const events = await client.getContractEvents({
+      ...contract,
+      eventName: "OrganisationRegistered",
+      fromBlock: deploymentBlock,
+    });
+    const organisations = await Promise.all(
+      events.map((event) => readOrganisation(address.parse(event.args.account))),
+    );
+    return organisations.filter((entry): entry is OrganisationInfo => entry !== undefined);
+  }
+
+  async function readAllFlags(): Promise<LedgerFlag[]> {
+    const count = uint64.parse(
+      await client.readContract({ ...contract, functionName: "flagCount" }),
+    );
+    return Promise.all(Array.from({ length: count }, (_, index) => readFlag(index + 1)));
+  }
+
+  async function readVehicleIdOfRecord(recordId: number): Promise<Hex> {
+    const raw = recordSchema.parse(
+      await client.readContract({
+        ...contract,
+        functionName: "getRecord",
+        args: [BigInt(recordId)],
+      }),
+    );
+    return raw.vehicleId;
+  }
+
+  async function readRecordTransactions(vehicleId: Hex): Promise<Map<number, Hex>> {
+    const events = await client.getContractEvents({
+      ...contract,
+      eventName: "RecordSubmitted",
+      args: { vehicleId },
+      fromBlock: deploymentBlock,
+    });
+    return new Map(
+      events.map((event) => [
+        uint64.parse(event.args.recordId),
+        hex32.parse(event.transactionHash),
+      ]),
+    );
+  }
+
+  async function isPaused(): Promise<boolean> {
+    return z.boolean().parse(await client.readContract({ ...contract, functionName: "paused" }));
+  }
+
+  return {
+    readVehicleHistory,
+    readOrganisation,
+    readOrganisations,
+    readAllFlags,
+    readVehicleIdOfRecord,
+    readRecordTransactions,
+    isPaused,
+  };
 }
