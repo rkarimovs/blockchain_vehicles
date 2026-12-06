@@ -3,9 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Abi } from "viem";
 import { z } from "zod";
-
-/** Repository root, resolved from this file's location. */
-export const REPOSITORY_ROOT = join(import.meta.dirname, "..");
+import { REPOSITORY_ROOT } from "./config.ts";
 
 const GENERATED_DIRECTORY = join(REPOSITORY_ROOT, "packages/shared/src/generated");
 
