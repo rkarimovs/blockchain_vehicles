@@ -54,6 +54,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # Fails if a server-only module (secrets, dev keys, file store) is imported into client code.
+      - name: Web build
+        run: pnpm --filter @vlh/web build
+
       - name: Start Anvil
         run: |
           nohup anvil --chain-id 31337 --accounts 20 > anvil.log 2>&1 &
