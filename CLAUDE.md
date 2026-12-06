@@ -98,7 +98,7 @@ pnpm seed                           # on a fresh deploy: register orgs, load dem
 pnpm checker                        # run the consistency checker loop
 pnpm web                            # Next.js dev server on http://localhost:3000 (needs a seeded deploy)
 pnpm baseline                       # (later) start the shared-database service
-pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md
+pnpm scenarios                      # run all scenarios on fresh deployments, write docs/scenarios.md
 pnpm compare                        # (later) ledger vs database, write docs/comparison.md
 pnpm test && pnpm lint && pnpm typecheck    # unit tests need pnpm contracts:build first
 pnpm test:integration               # needs Anvil running
