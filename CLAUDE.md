@@ -53,7 +53,7 @@ Supporting packages (approved 6 December 2026):
 | typescript, @types/node | Compiler for typechecking; Node API types |
 | @eslint/js | ESLint's base recommended rules, used by the typescript-eslint flat config |
 | react, react-dom | Required peers of Next.js |
-| @tailwindcss/postcss | Tailwind CSS 4 integration with Next.js |
+| @tailwindcss/postcss, postcss | Tailwind CSS 4 integration with Next.js; both are required by Tailwind's Next.js setup guide |
 | vite | Required peer dependency of vitest 5 |
 | server-only | Makes a Next.js build fail if a server module (secrets, file store) is imported from client code |
 | @types/react, @types/react-dom | Type definitions for React, used by the Next.js app |
@@ -96,7 +96,7 @@ pnpm vehicle-id <VIN>               # print the keyed vehicle ID (reads CONSORTI
 pnpm format:check                   # Prettier + forge fmt --check (pnpm format to fix)
 pnpm seed                           # on a fresh deploy: register orgs, load demo vehicles, check flags
 pnpm checker                        # run the consistency checker loop
-pnpm web                            # (later) Next.js dev server
+pnpm web                            # Next.js dev server on http://localhost:3000 (needs a seeded deploy)
 pnpm baseline                       # (later) start the shared-database service
 pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md
 pnpm compare                        # (later) ledger vs database, write docs/comparison.md
