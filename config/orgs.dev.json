@@ -1,0 +1,76 @@
+{
+  "adminAccountIndex": 0,
+  "outsiderAccountIndex": 12,
+  "organisations": [
+    {
+      "key": "manufacturerDe",
+      "accountIndex": 1,
+      "name": "Nordic Demo Motors (backend)",
+      "role": "MANUFACTURER_ROLE",
+      "countryCode": "DE"
+    },
+    {
+      "key": "garageLv",
+      "accountIndex": 2,
+      "name": "Garage Alfa Riga",
+      "role": "GARAGE_ROLE",
+      "countryCode": "LV"
+    },
+    {
+      "key": "garageDe",
+      "accountIndex": 3,
+      "name": "Garage Beta Berlin",
+      "role": "GARAGE_ROLE",
+      "countryCode": "DE"
+    },
+    {
+      "key": "inspectorLv",
+      "accountIndex": 4,
+      "name": "Inspection Centre LV-Demo",
+      "role": "INSPECTOR_ROLE",
+      "countryCode": "LV"
+    },
+    {
+      "key": "inspectorDe",
+      "accountIndex": 5,
+      "name": "Prüfstelle DE-Demo",
+      "role": "INSPECTOR_ROLE",
+      "countryCode": "DE"
+    },
+    {
+      "key": "insurerLv",
+      "accountIndex": 6,
+      "name": "Insurer Gamma",
+      "role": "INSURER_ROLE",
+      "countryCode": "LV"
+    },
+    {
+      "key": "registryLv",
+      "accountIndex": 7,
+      "name": "Vehicle Register LV (demo)",
+      "role": "REGISTRY_ROLE",
+      "countryCode": "LV"
+    },
+    {
+      "key": "registryDe",
+      "accountIndex": 8,
+      "name": "Vehicle Register DE (demo)",
+      "role": "REGISTRY_ROLE",
+      "countryCode": "DE"
+    },
+    {
+      "key": "checker",
+      "accountIndex": 9,
+      "name": "Consistency Checker",
+      "role": "CHECKER_ROLE",
+      "countryCode": "LV"
+    },
+    {
+      "key": "reviewer",
+      "accountIndex": 10,
+      "name": "Review Desk",
+      "role": "REVIEWER_ROLE",
+      "countryCode": "LV"
+    }
+  ]
+}
