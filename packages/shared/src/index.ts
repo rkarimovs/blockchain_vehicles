@@ -1,3 +1,4 @@
+export * from "./artifact.ts";
 export * from "./checkerConfig.ts";
 export * from "./checkerRules.ts";
 export * from "./codeLists.ts";
