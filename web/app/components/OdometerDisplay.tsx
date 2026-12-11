@@ -17,7 +17,7 @@ export function OdometerDisplay({ latest }: { latest: ChartPoint }) {
   return (
     <section
       aria-labelledby="odometer-heading"
-      className="rounded border border-slate-300 bg-white p-4"
+      className="rounded border border-slate-300 bg-white p-4 lg:w-80 lg:shrink-0"
     >
       <h2 id="odometer-heading" className="text-sm font-semibold text-slate-700">
         Latest reported reading
