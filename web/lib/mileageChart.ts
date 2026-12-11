@@ -37,7 +37,7 @@ export interface ChartPoint {
 /** Everything the chart component draws. */
 export interface MileageChart {
   points: ChartPoint[];
-  /** SVG polyline coordinates, one line per odometer: a replacement starts a new line. */
+  /** SVG path data ("M x,y L x,y …"), one line per odometer: a replacement starts a new line. */
   odometerLines: string[];
   /** x positions of the odometer replacements. */
   replacementXs: number[];
@@ -102,7 +102,7 @@ function mileageAxisTop(highestMileage: number): number {
   return factor * magnitude * MILEAGE_TICK_COUNT;
 }
 
-/** Joins the points of each odometer (derived epoch) into one polyline's coordinates. */
+/** Joins the points of each odometer (derived epoch) into one SVG path. */
 function linesByOdometer(points: readonly ChartPoint[]): string[] {
   const coordinatesByEpoch = new Map<number, string[]>();
   for (const point of points) {
@@ -110,5 +110,5 @@ function linesByOdometer(points: readonly ChartPoint[]): string[] {
     coordinates.push(`${point.x.toFixed(1)},${point.y.toFixed(1)}`);
     coordinatesByEpoch.set(point.reading.epoch, coordinates);
   }
-  return [...coordinatesByEpoch.values()].map((coordinates) => coordinates.join(" "));
+  return [...coordinatesByEpoch.values()].map((coordinates) => `M ${coordinates.join(" L ")}`);
 }

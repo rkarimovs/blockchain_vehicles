@@ -56,11 +56,14 @@ export function MileageChart({ chart }: { chart: MileageChartData }) {
           />
         ))}
         {chart.odometerLines.map((line, index) => (
-          <polyline
+          // pathLength 1 lets one dash cover the whole line, so animating its offset draws it.
+          <path
             key={`odometer-${index}`}
-            points={line}
+            d={line}
+            pathLength={1}
+            strokeDasharray={1}
             fill="none"
-            className="stroke-blue-700"
+            className="stroke-blue-700 motion-safe:animate-draw-line"
             strokeWidth={2}
           />
         ))}
@@ -124,7 +127,7 @@ function Marker({ point }: { point: ChartPoint }) {
         cx={x}
         cy={y}
         r={CIRCLE_RADIUS}
-        className="fill-white stroke-blue-700"
+        className="fill-white stroke-blue-700 motion-safe:animate-marker-in"
         strokeWidth={2}
       >
         <title>{tooltip}</title>
@@ -133,9 +136,20 @@ function Marker({ point }: { point: ChartPoint }) {
   }
   const diamond = `${x},${y - DIAMOND_SIZE} ${x + DIAMOND_SIZE},${y} ${x},${y + DIAMOND_SIZE} ${x - DIAMOND_SIZE},${y}`;
   return (
-    <polygon points={diamond} className={status === "open" ? "fill-red-700" : "fill-slate-500"}>
-      <title>{tooltip}</title>
-    </polygon>
+    <g className="motion-safe:animate-marker-in">
+      {status === "open" && (
+        // A ring that keeps pulsing out of an open flag; left out when motion is reduced.
+        <circle
+          cx={x}
+          cy={y}
+          r={DIAMOND_SIZE}
+          className="origin-center fill-red-700 opacity-50 [transform-box:fill-box] motion-safe:animate-ping motion-reduce:hidden"
+        />
+      )}
+      <polygon points={diamond} className={status === "open" ? "fill-red-700" : "fill-slate-500"}>
+        <title>{tooltip}</title>
+      </polygon>
+    </g>
   );
 }
 

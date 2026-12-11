@@ -72,8 +72,12 @@ describe("buildMileageChart", () => {
         record(4, 30, { mileage: 4_000 }),
       ]),
     );
+    const [oldOdometer, newOdometer] = chart?.points ?? [];
     expect(chart?.odometerLines).toHaveLength(2);
-    expect(chart?.odometerLines.map((line) => line.split(" ").length)).toEqual([2, 2]);
+    expect(chart?.odometerLines.map((line) => line.split(" L ").length)).toEqual([2, 2]);
+    expect(chart?.odometerLines[0]).toBe(
+      `M ${oldOdometer?.x.toFixed(1)},${oldOdometer?.y.toFixed(1)} L ${newOdometer?.x.toFixed(1)},${newOdometer?.y.toFixed(1)}`,
+    );
     expect(chart?.replacementXs).toEqual([chart?.points[2]?.x]);
   });
 
