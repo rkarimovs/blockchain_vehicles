@@ -1,20 +1,19 @@
 // Checker loop: polls the chain and raises flags until stopped (Ctrl+C).
 // Usage: pnpm checker
-import { devAccount, openContentStore, vehicleHistoryDeployment } from "@vlh/shared";
+import { connectChain, devAccount, openContentStore, vehicleHistoryDeployment } from "@vlh/shared";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createPublicClient, createWalletClient, http } from "viem";
-import { foundry } from "viem/chains";
+import { createWalletClient } from "viem";
 import { createChecker } from "./checker.ts";
 import { readCheckerServiceConfig } from "./config.ts";
 
 const config = readCheckerServiceConfig();
 const deployment = vehicleHistoryDeployment(config.chainId);
-const transport = http(config.rpcUrl);
+const { chain, transport, publicClient } = connectChain(config);
 const checker = createChecker({
-  publicClient: createPublicClient({ chain: foundry, transport }),
+  publicClient,
   walletClient: createWalletClient({
     account: devAccount(config.checkerAccountIndex, config),
-    chain: foundry,
+    chain,
     transport,
   }),
   contractAddress: deployment.vehicleHistory,

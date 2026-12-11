@@ -25,6 +25,8 @@ pnpm web
 
 Open http://localhost:3000. To reset the demo afterwards, restart Anvil (`docker compose restart anvil`) and run the deploy and seed commands again.
 
+To run the whole demo on the four Besu validators instead of Anvil (proposal, [ADR-0008](adr/0008-local-besu-network.md)), follow the Besu section of the README before seeding. Everything below works the same; step 9 then becomes part of the demo.
+
 Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-altered.txt` ready for step 6.
 
 ## 1. The problem and the idea (0:00–1:00)
@@ -94,5 +96,15 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 - Show `docs/comparison.md`: scenario results on both systems, latency, gas, storage, and the trust and governance table.
 - Close with the limits:
   - records are reported, not proven;
-  - the prototype runs one local node;
-  - the deployment network is still open.
+  - the prototype runs on one computer: one Anvil node, or four Besu validators that one person operates;
+  - whether to deploy beyond this computer is still open.
+
+## 9. Optional: four validators instead of one node (1–2 minutes)
+
+Only if the demo runs on the Besu network (see "Before the demo").
+
+- In a terminal, run `pnpm besu:status`: four validators, each with three peers, all reporting the same block hash and state root, and the same record count in the contract.
+- Say: every member runs a validator and holds a full copy. A block needs three of the four to agree, so no single member can write history alone.
+- Run `docker compose stop besu-3`, then `pnpm besu:status` again: the other three keep producing blocks and still agree. Submit a record in the web app to show the system still works.
+- Run `docker compose start besu-3`, wait a few seconds, then `pnpm besu:status`: besu-3 has caught up, including the new record.
+- Say the limit plainly: all four run on this laptop, so this shows the mechanism; real independence needs four organisations running their own nodes.
