@@ -6,3 +6,82 @@ services:
     command: ["--host", "0.0.0.0", "--accounts", "20", "--chain-id", "31337"]
     ports:
       - "8545:8545"
+
+  # Local consortium network: four Besu validators agreeing on blocks with QBFT (ADR-0008).
+  # Start with `docker compose --profile besu up -d`; node N serves RPC on 127.0.0.1:854(5+N).
+  besu-init:
+    profiles: [besu]
+    image: hyperledger/besu:26.11.3
+    entrypoint: ["/bin/sh", "/besu-config/init.sh"]
+    volumes:
+      - ./config/besu:/besu-config:ro
+      - besu-data:/besu-data
+
+  besu-1:
+    <<: &besu-node
+      profiles: [besu]
+      image: hyperledger/besu:26.11.3
+      depends_on:
+        besu-init:
+          condition: service_completed_successfully
+      volumes:
+        - ./config/besu:/besu-config:ro
+        - besu-data:/besu-data
+    command:
+      - --config-file=/besu-config/node.toml
+      - --node-private-key-file=/besu-data/node-1/key
+      - --data-path=/besu-data/node-1/data
+      - --p2p-host=172.29.0.11
+    networks:
+      besu:
+        ipv4_address: 172.29.0.11
+    ports:
+      - "127.0.0.1:8546:8545"
+
+  besu-2:
+    <<: *besu-node
+    command:
+      - --config-file=/besu-config/node.toml
+      - --node-private-key-file=/besu-data/node-2/key
+      - --data-path=/besu-data/node-2/data
+      - --p2p-host=172.29.0.12
+    networks:
+      besu:
+        ipv4_address: 172.29.0.12
+    ports:
+      - "127.0.0.1:8547:8545"
+
+  besu-3:
+    <<: *besu-node
+    command:
+      - --config-file=/besu-config/node.toml
+      - --node-private-key-file=/besu-data/node-3/key
+      - --data-path=/besu-data/node-3/data
+      - --p2p-host=172.29.0.13
+    networks:
+      besu:
+        ipv4_address: 172.29.0.13
+    ports:
+      - "127.0.0.1:8548:8545"
+
+  besu-4:
+    <<: *besu-node
+    command:
+      - --config-file=/besu-config/node.toml
+      - --node-private-key-file=/besu-data/node-4/key
+      - --data-path=/besu-data/node-4/data
+      - --p2p-host=172.29.0.14
+    networks:
+      besu:
+        ipv4_address: 172.29.0.14
+    ports:
+      - "127.0.0.1:8549:8545"
+
+networks:
+  besu:
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24
+
+volumes:
+  besu-data:

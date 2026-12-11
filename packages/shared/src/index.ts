@@ -1,4 +1,5 @@
 export * from "./checkerConfig.ts";
+export * from "./chainConnection.ts";
 export * from "./checkerRules.ts";
 export * from "./codeLists.ts";
 export * from "./contract.ts";
