@@ -6,7 +6,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run --exclude \"test/**/*.integration.test.ts\"",
+    "test:integration": "vitest run integration",
     "typecheck": "tsc -p ."
   },
   "dependencies": {

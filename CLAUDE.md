@@ -82,20 +82,24 @@ Phase 1 creates these. Update this section whenever a command changes.
 Commands marked (later) do not exist yet.
 
 ```
-pnpm install                        # also: git submodule update --init (contracts/lib)
+git submodule update --init         # contracts/lib (forge-std, OpenZeppelin)
+pnpm install
+cp .env.example .env                # local defaults
 docker compose up -d anvil          # local chain, 20 accounts
 pnpm contracts:build                # forge build
 pnpm contracts:test                 # forge test (incl. fuzz)
+pnpm contracts:deploy:local         # deploy + write ABI and addresses to packages/shared
+pnpm contracts:export-abi           # regenerate the ABI module from the build, without deploying
 pnpm vehicle-id <VIN>               # print the keyed vehicle ID (reads CONSORTIUM_ID_KEY from .env)
 pnpm format:check                   # Prettier + forge fmt --check (pnpm format to fix)
-pnpm contracts:deploy:local         # (later) deploy + write ABI and addresses to packages/shared
 pnpm seed                           # (later) register orgs, load demo vehicles
 pnpm checker                        # (later) run the consistency checker loop
 pnpm web                            # (later) Next.js dev server
 pnpm baseline                       # (later) start the shared-database service
 pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md
 pnpm compare                        # (later) ledger vs database, write docs/comparison.md
-pnpm test && pnpm lint && pnpm typecheck
+pnpm test && pnpm lint && pnpm typecheck    # unit tests need pnpm contracts:build first
+pnpm test:integration               # needs Anvil running
 ```
 
 ## Working agreement

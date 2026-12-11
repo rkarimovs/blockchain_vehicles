@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  RPC_URL: http://127.0.0.1:8545
+  CHAIN_ID: "31337"
+  NETWORK_MODE: local
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -39,14 +44,26 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
-      - name: Unit tests
-        run: pnpm test
-
       - name: Contract build
         run: pnpm contracts:build
 
       - name: Contract tests
         run: pnpm contracts:test
+
+      # The mirror tests compare packages/shared with the contract build, so they run after it.
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Start Anvil
+        run: |
+          nohup anvil --chain-id 31337 --accounts 20 > anvil.log 2>&1 &
+          timeout 30 bash -c 'until cast chain-id --rpc-url "$RPC_URL" >/dev/null 2>&1; do sleep 1; done'
+
+      - name: Deploy to Anvil
+        run: pnpm contracts:deploy:local
+
+      - name: Integration tests
+        run: pnpm test:integration
 
       - name: Dependency audit
         run: pnpm audit --audit-level high

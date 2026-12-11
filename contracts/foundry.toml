@@ -8,10 +8,14 @@ solc_version = "0.8.39"
 evm_version = "prague"
 optimizer = true
 optimizer_runs = 200
+# The AST lets the TypeScript mirror test compare enum member names (packages/shared).
+ast = true
 remappings = [
   "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
   "forge-std/=lib/forge-std/src/",
 ]
+# Test G3 reads the compiled ABI to check the full list of external functions.
+fs_permissions = [{ access = "read", path = "./out" }]
 
 [fuzz]
 runs = 1000
