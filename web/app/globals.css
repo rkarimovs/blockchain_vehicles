@@ -5,6 +5,7 @@
 @theme {
   --animate-draw-line: draw-line 1.2s ease-out both;
   --animate-marker-in: marker-in 0.3s ease-out 1s both;
+  --animate-odometer-roll: odometer-roll 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes draw-line {
     from {
@@ -18,6 +19,13 @@
   @keyframes marker-in {
     from {
       opacity: 0;
+    }
+  }
+
+  /* Rolls a wheel up from 0 to the offset its inline style sets. */
+  @keyframes odometer-roll {
+    from {
+      transform: translateY(0);
     }
   }
 }

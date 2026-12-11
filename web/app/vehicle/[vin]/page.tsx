@@ -4,6 +4,7 @@ import { CountryFlag } from "../../components/CountryFlag.tsx";
 import { FlagSummary } from "../../components/FlagSummary.tsx";
 import { MileageChart } from "../../components/MileageChart.tsx";
 import { Notice } from "../../components/Notice.tsx";
+import { OdometerDisplay } from "../../components/OdometerDisplay.tsx";
 import { describeDetails } from "../../../lib/detailsText.ts";
 import {
   countOf,
@@ -35,6 +36,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ vin: s
   ]);
   const timeline = buildTimeline(history);
   const mileageChart = buildMileageChart(history);
+  const latestReading = mileageChart?.points.at(-1);
   const openFlags = history.flags.filter((flag) => flag.resolution === "None").length;
 
   return (
@@ -55,6 +57,11 @@ export default async function VehiclePage({ params }: { params: Promise<{ vin: s
             {openFlags} open). Each record shows who reported it; the ledger does not confirm that a
             reading is correct.
           </p>
+          {latestReading !== undefined && (
+            <div className="mt-6">
+              <OdometerDisplay latest={latestReading} />
+            </div>
+          )}
           {mileageChart !== null && <MileageChart chart={mileageChart} />}
           <ol className="mt-6 space-y-4">
             {timeline.map((entry) => (
