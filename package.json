@@ -24,7 +24,8 @@
     "scenarios": "node --env-file-if-exists=.env scripts/run-scenarios.ts",
     "baseline": "pnpm --filter @vlh/baseline start",
     "tamper": "node --env-file-if-exists=.env scripts/tamper-baseline.ts",
-    "compare": "node --env-file-if-exists=.env scripts/compare.ts"
+    "compare": "node --env-file-if-exists=.env scripts/compare.ts",
+    "besu:status": "node scripts/besu-status.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

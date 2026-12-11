@@ -18,9 +18,14 @@ export type Deployment = z.infer<typeof deploymentSchema>;
 
 const deploymentsSchema = z.record(z.string(), deploymentSchema);
 
+/** Returns the VehicleHistory deployment recorded for `chainId`, or undefined if there is none. */
+export function findVehicleHistoryDeployment(chainId: number): Deployment | undefined {
+  return deploymentsSchema.parse(deploymentsJson)[String(chainId)];
+}
+
 /** Returns the VehicleHistory deployment recorded for `chainId`, or throws if there is none. */
 export function vehicleHistoryDeployment(chainId: number): Deployment {
-  const deployment = deploymentsSchema.parse(deploymentsJson)[String(chainId)];
+  const deployment = findVehicleHistoryDeployment(chainId);
   if (deployment === undefined) {
     throw new Error(
       `No VehicleHistory deployment recorded for chain ${chainId}; run the deploy script.`,
