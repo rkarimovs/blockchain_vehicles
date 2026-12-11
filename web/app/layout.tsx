@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { isLocalMode } from "../lib/serverConfig.ts";
+import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 
 // Network mode decides what every page shows (signing forms, demo list), so read it per request

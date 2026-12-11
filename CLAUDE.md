@@ -59,6 +59,7 @@ Supporting packages (approved 6 December 2026):
 | @types/react, @types/react-dom | Type definitions for React, used by the Next.js app |
 | forge-std, OpenZeppelin Contracts | Installed with `forge install` as git submodules pinned to tags |
 | @types/better-sqlite3 | Type definitions for better-sqlite3, used by the baseline service |
+| flag-icons | Country flags (SVG, MIT) next to organisations in the web app; pinned to 7.6.0, added on 11 December 2026 with the group's approval |
 
 TypeScript scripts run with Node's built-in type stripping (`node script.ts`), so no `tsx`. TypeScript is pinned to 6.0.x because typescript-eslint 8.74 supports only versions below 6.1.
 

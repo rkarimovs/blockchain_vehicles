@@ -1,4 +1,5 @@
 import { ORGANISATION_ROLES } from "@vlh/shared";
+import { CountryFlag } from "../components/CountryFlag.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { formatTime, ROLE_LABELS } from "../../lib/labels.ts";
 import { connectLedger } from "../../lib/ledger.ts";
@@ -90,7 +91,9 @@ export default async function AdminPage({
             {organisations.map((organisation) => (
               <tr key={organisation.account} className="border-b border-slate-200">
                 <td className="p-2">{organisation.name}</td>
-                <td className="p-2">{organisation.countryCode}</td>
+                <td className="p-2">
+                  <CountryFlag countryCode={organisation.countryCode} />
+                </td>
                 <td className="p-2">{ROLE_LABELS[organisation.role]}</td>
                 <td className="p-2 font-mono text-xs break-all">{organisation.account}</td>
                 <td className="p-2">{formatTime(organisation.registeredAt)}</td>

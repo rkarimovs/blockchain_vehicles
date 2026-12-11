@@ -51,6 +51,11 @@ export function formatTime(seconds: number): string {
   return `${new Date(seconds * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 }
 
+/** Unix seconds as "2026-03-01" (UTC). */
+export function formatDate(seconds: number): string {
+  return formatTime(seconds).slice(0, 10);
+}
+
 /** A number of kilometres with thousands separators. */
 export function formatKm(kilometres: number): string {
   return `${kilometres.toLocaleString("en-GB")} km`;

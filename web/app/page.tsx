@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LedgerStats } from "./components/LedgerStats.tsx";
 import { demoVehicles, isLocalMode } from "../lib/serverConfig.ts";
 
 export default function HomePage() {
@@ -33,6 +34,8 @@ export default function HomePage() {
           Show history
         </button>
       </form>
+
+      <LedgerStats />
 
       {vehicles.length > 0 && (
         <section aria-labelledby="demo-vehicles" className="mt-10">

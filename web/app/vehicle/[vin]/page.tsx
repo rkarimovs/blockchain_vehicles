@@ -1,16 +1,16 @@
 import { normaliseVin } from "@vlh/shared";
 import type { Hex } from "viem";
 import { FlagSummary } from "../../components/FlagSummary.tsx";
+import { MileageChart } from "../../components/MileageChart.tsx";
 import { Notice } from "../../components/Notice.tsx";
+import { OdometerDisplay } from "../../components/OdometerDisplay.tsx";
+import { OrganisationLabel } from "../../components/OrganisationLabel.tsx";
+import { ReportingSummaryCard } from "../../components/ReportingSummaryCard.tsx";
 import { describeDetails } from "../../../lib/detailsText.ts";
-import {
-  countOf,
-  formatKm,
-  formatTime,
-  RECORD_TYPE_LABELS,
-  ROLE_LABELS,
-} from "../../../lib/labels.ts";
+import { formatKm, formatTime, RECORD_TYPE_LABELS } from "../../../lib/labels.ts";
 import { connectLedger, contentStore, vehicleIdOf } from "../../../lib/ledger.ts";
+import { buildMileageChart } from "../../../lib/mileageChart.ts";
+import { buildReportingSummary } from "../../../lib/reportingSummary.ts";
 import { buildTimeline, type TimelineEntry } from "../../../lib/timeline.ts";
 
 // Always read the chain on request; histories change as records arrive.
@@ -31,7 +31,9 @@ export default async function VehiclePage({ params }: { params: Promise<{ vin: s
     reader.readRecordTransactions(vehicleId),
   ]);
   const timeline = buildTimeline(history);
-  const openFlags = history.flags.filter((flag) => flag.resolution === "None").length;
+  const mileageChart = buildMileageChart(history);
+  const latestReading = mileageChart?.points.at(-1);
+  const summary = buildReportingSummary(history);
 
   return (
     <>
@@ -46,11 +48,15 @@ export default async function VehiclePage({ params }: { params: Promise<{ vin: s
         <Notice kind="info">No organisation has reported anything about this VIN.</Notice>
       ) : (
         <>
-          <p className="mt-4 text-slate-700">
-            {countOf(timeline.length, "record")} reported, {countOf(history.flags.length, "flag")} (
-            {openFlags} open). Each record shows who reported it; the ledger does not confirm that a
-            reading is correct.
+          <div className="mt-6 flex flex-col gap-4 lg:flex-row">
+            {latestReading !== undefined && <OdometerDisplay latest={latestReading} />}
+            {summary !== null && <ReportingSummaryCard summary={summary} />}
+          </div>
+          <p className="mt-4 text-sm text-slate-600">
+            Each record shows who reported it; the ledger does not confirm that a reading is
+            correct.
           </p>
+          {mileageChart !== null && <MileageChart chart={mileageChart} />}
           <ol className="mt-6 space-y-4">
             {timeline.map((entry) => (
               <TimelineItem
@@ -96,10 +102,7 @@ function TimelineItem({
           <time className="text-sm text-slate-600">{formatTime(record.eventTime)}</time>
         </header>
         <p className="text-sm text-slate-700">
-          Reported by{" "}
-          {organisation === undefined
-            ? "an unregistered account"
-            : `${organisation.name} (${organisation.countryCode}, ${ROLE_LABELS[organisation.role]})`}
+          Reported by <OrganisationLabel organisation={organisation} />
         </p>
         {superseded && (
           <p className="mt-1 text-sm font-medium text-amber-800">
