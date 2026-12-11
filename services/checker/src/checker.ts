@@ -55,6 +55,10 @@ export interface Checker {
 export function createChecker(options: CheckerOptions): Checker {
   const { publicClient, walletClient, contractAddress, store, config } = options;
   const reader = createLedgerReader(publicClient, contractAddress, options.deploymentBlock);
+  const chainId = publicClient.chain?.id;
+  if (chainId === undefined)
+    throw new Error("The checker's public client has no chain configured.");
+  const cursor = { chainId, contractAddress };
 
   async function raise(proposed: ProposedFlag): Promise<RaisedFlag> {
     // Store the evidence first, so the on-chain hash always points at an existing document.
@@ -93,7 +97,7 @@ export function createChecker(options: CheckerOptions): Checker {
 
   async function processNewEvents(): Promise<RaisedFlag[]> {
     const fromBlock =
-      readLastProcessedBlock(options.statePath, contractAddress, options.deploymentBlock) + 1n;
+      readLastProcessedBlock(options.statePath, cursor, options.deploymentBlock) + 1n;
     // cacheTime 0: viem caches the block number by default, which would hide fresh blocks.
     const toBlock = await publicClient.getBlockNumber({ cacheTime: 0 });
     if (toBlock < fromBlock) return [];
@@ -113,7 +117,7 @@ export function createChecker(options: CheckerOptions): Checker {
       }
       raised.push(...(await processRecord(vehicleId, Number(recordId))));
     }
-    writeLastProcessedBlock(options.statePath, contractAddress, toBlock);
+    writeLastProcessedBlock(options.statePath, cursor, toBlock);
     return raised;
   }
 
