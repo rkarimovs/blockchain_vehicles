@@ -65,3 +65,13 @@ export const REQUIRED_ROLE: Readonly<Record<RecordTypeName, OrganisationRoleName
   OwnershipTransfer: "REGISTRY_ROLE",
   OdometerReplacement: "GARAGE_ROLE",
 };
+
+/** Whether a record type must carry a mileage reading (mirror of rule V3 in the contract). */
+export const MILEAGE_REQUIRED: Readonly<Record<RecordTypeName, boolean>> = {
+  VehicleReading: true,
+  Service: true,
+  Inspection: true,
+  Accident: false,
+  OwnershipTransfer: false,
+  OdometerReplacement: true,
+};

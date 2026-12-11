@@ -10,7 +10,8 @@ Last updated: 6 December 2026.
 | 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)   |
 | Gate A       | Confirmed 6 December 2026                             |
 | 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
-| 4 Web        | In progress                                           |
+| 4 Web        | Done, branch `phase-4-web` (pushed, no PR yet)        |
+| 5 Scenarios  | In progress                                           |
 
 ## Done
 
@@ -28,15 +29,16 @@ Last updated: 6 December 2026.
 - Phase 3, `config/`: `orgs.dev.json` (account indices, names, roles, countries; no keys), `checker.json`, `demo-vehicles.json` (synthetic VINs).
 - Phase 3, `scripts/scenarios/`: step definitions for S1–S11 and S13, a step executor shared by the seed and the Phase 5 runner, and an exact flag-set comparison (resolution 3.16).
 - Phase 3, `pnpm seed`: on a fresh deployment, registers 10 organisations, loads 10 demo vehicles (S1–S6, S8–S10, S13) with the checker running after every step, and checks every vehicle has exactly its expected flags. CI runs it after the deploy step.
+- Phase 4, `web`: pages `/` (VIN search, demo list in local mode), `/vehicle/[vin]` (timeline in event-time order, reporting organisation, epoch markers, corrections linked and originals marked superseded, flags with status, reason, resolution and cross-border badge, ledger details panel, document links), `/submit` (act-as selector, one form per allowed record type, optional upload, result with any contract flag), `/review` (open flags with the compared readings and checker evidence; resolve with a resolution and a note), `/verify` (hash an uploaded copy and compare with a record), `/admin` (organisations from the chain, register, deactivate, pause, unpause). Forms post to API routes that sign with dev keys only in local mode, check the request origin, and redirect back with a plain message. 31 web tests; `next build` runs in CI.
+- Phase 4, `packages/shared`: contract call building and sending moved here from the scenario executor (`ledgerWriter.ts`), so the web routes and scenarios encode records the same way; reader gained deployment-wide reads (organisations, all flags, single record, transactions, pause state); `MILEAGE_REQUIRED` mirror of rule V3 with an on-chain test.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
 
-- Phase 4: web pages (SPEC.md §8).
+- Phase 5: scenario runner (`pnpm scenarios`, `docs/scenarios.md`).
 
 ## Next
 
-- Phase 5: scenario runner (`pnpm scenarios`, `docs/scenarios.md`), including S7 and S11, which the seed does not load (S11 pauses the whole contract).
 - Gate B after Phase 5.
 
 ## Open questions for the humans (SPEC.md §13)
@@ -50,6 +52,7 @@ Last updated: 6 December 2026.
 
 - `gh` (GitHub CLI) is not installed, so pull requests cannot be opened and CI results cannot be read from here. Phase branches are pushed; the humans open the PRs. CI has not yet run on GitHub.
 - The workflow triggers on pull requests and pushes to `main`, so pushing a phase branch alone does not run CI.
+- The web signing routes (`/api/records`, `/api/flags/resolve`, `/api/admin`, `/api/verify`) have no automated tests against a chain; they use the demo deployment address from `packages/shared`, and a test would change the demo data. They were checked by hand on 6 December 2026 (browser and curl: submission with an on-chain flag, resolution, pause and paused submission, correction by another garage, original and altered S9 invoice, cross-site post refused with 403). The logic they call (form parsing, call encoding, reader) has unit and integration tests.
 - CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
 - CI does not run `pnpm scenarios` yet; the scenario runner arrives in Phase 5.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
@@ -68,6 +71,9 @@ Last updated: 6 December 2026.
 - S7 rolls back to 60,000 km so the scenario shows only the unauthorised attempts and the on-chain decrease, not a C3 unit-error hint as well.
 - A scenario's expected flags may say whether the cross-border badge must show (`crossBorder`), so S2, S3 and S10 test the badge too.
 - SPEC.md S2 now expects the C3 `PossibleUnitError` hint alongside the decrease (humans' decision, 6 December 2026).
+- Web forms post to API route handlers that redirect back (no client-side JavaScript, no Server Actions), following SPEC.md §6.4's "API routes sign transactions".
+- Event times in the portal are entered as date and time in UTC.
+- `web/AGENTS.md`, which `next dev` writes on every start, is git-ignored rather than committed.
 - Correction tests are named `test_C_1_…` because Solidity names cannot contain the hyphen in "C-1", and `C1` is the checker rule.
 
 ## Exceptions to the coding standards
