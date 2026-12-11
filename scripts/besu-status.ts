@@ -3,7 +3,12 @@
 // highest block every running node has. Stop a node (`docker compose stop besu-3`) and run it
 // again: the others keep producing blocks. Start it again and it catches up.
 // Usage: pnpm besu:status
-import { findVehicleHistoryDeployment, vehicleHistoryAbi, type Deployment } from "@vlh/shared";
+import {
+  findVehicleHistoryDeployment,
+  LOCAL_BESU_CHAIN_ID,
+  vehicleHistoryAbi,
+  type Deployment,
+} from "@vlh/shared";
 import { createPublicClient, http, rpcSchema } from "viem";
 import { z } from "zod";
 
@@ -14,7 +19,6 @@ const BESU_NODES = [
   { name: "besu-3", rpcUrl: "http://127.0.0.1:8548" },
   { name: "besu-4", rpcUrl: "http://127.0.0.1:8549" },
 ] as const;
-const LOCAL_BESU_CHAIN_ID = 1337;
 
 type BesuRpcSchema = [
   { Method: "qbft_getValidatorsByBlockNumber"; Parameters: ["latest"]; ReturnType: unknown },

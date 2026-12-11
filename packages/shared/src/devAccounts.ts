@@ -1,9 +1,9 @@
 import { mnemonicToAccount, type HDAccount } from "viem/accounts";
 
 /** Chain ID of a local Anvil chain. */
-const ANVIL_CHAIN_ID = 31337;
+export const ANVIL_CHAIN_ID = 31337;
 /** Chain ID of the local four-validator Besu network in docker-compose.yml (ADR-0008). */
-const LOCAL_BESU_CHAIN_ID = 1337;
+export const LOCAL_BESU_CHAIN_ID = 1337;
 /** The only chains dev accounts may sign on: throwaway networks that run on this machine. */
 const LOCAL_CHAIN_IDS: readonly number[] = [ANVIL_CHAIN_ID, LOCAL_BESU_CHAIN_ID];
 
