@@ -4,11 +4,11 @@ The tools used per layer, as the course asks (SPEC.md §1.3 and §8), with the r
 
 ## Layer 1: ledger
 
-| Tool                                  | Version    | Role                                                               | Why                                                                                                                                    |
-| ------------------------------------- | ---------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Anvil (Foundry)                       | 1.10.1     | Local EVM node for development, tests, the demo and the comparison | Starts in a second, mines instantly, has deterministic dev accounts, and costs nothing. Runs in Docker so everyone gets the same node. |
-| Hyperledger Besu (candidate)          | not chosen | Private, permissioned EVM network (QBFT, zero gas price)           | Fits a consortium: members run the validators, no fees, no public exposure. Decision open (ADR-0001, SPEC.md §13).                     |
-| Ethereum (candidate, through layer 2) | not chosen | Public settlement layer                                            | Strongest tamper resistance, but fees and public visibility; only reached through Arbitrum if chosen.                                  |
+| Tool                                  | Version    | Role                                                                                        | Why                                                                                                                                                                                                     |
+| ------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Anvil (Foundry)                       | 1.10.1     | Local EVM node for development, tests, the demo and the comparison                          | Starts in a second, mines instantly, has deterministic dev accounts, and costs nothing. Runs in Docker so everyone gets the same node.                                                                  |
+| Hyperledger Besu                      | 26.11.3    | Local four-validator network (QBFT, one-second blocks, zero base fee), proposed in ADR-0008 | Fits a consortium: members run the validators, no fees, no public exposure. Shows what one Anvil node cannot: four copies that must agree. Whether to run it beyond one computer is open (SPEC.md §13). |
+| Ethereum (candidate, through layer 2) | not chosen | Public settlement layer                                                                     | Strongest tamper resistance, but fees and public visibility; only reached through Arbitrum if chosen.                                                                                                   |
 
 The contract is plain EVM bytecode with no network-specific features, so it runs unchanged on any of these (ADR-0001).
 
