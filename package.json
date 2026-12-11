@@ -17,7 +17,9 @@
     "vehicle-id": "node --env-file-if-exists=.env scripts/vehicle-id.ts",
     "test:integration": "pnpm -r --if-present test:integration",
     "contracts:export-abi": "node scripts/export-abi.ts",
-    "contracts:deploy:local": "node --env-file-if-exists=.env scripts/deploy-local.ts"
+    "contracts:deploy:local": "node --env-file-if-exists=.env scripts/deploy-local.ts",
+    "checker": "pnpm --filter @vlh/checker start",
+    "seed": "node --env-file-if-exists=.env scripts/seed.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

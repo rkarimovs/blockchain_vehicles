@@ -62,6 +62,11 @@ jobs:
       - name: Deploy to Anvil
         run: pnpm contracts:deploy:local
 
+      # A throwaway key per run, so no consortium key is ever stored in git.
+      - name: Seed demo data
+        run: |
+          CONSORTIUM_ID_KEY="$(openssl rand -hex 32)" pnpm seed
+
       - name: Integration tests
         run: pnpm test:integration
 

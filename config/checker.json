@@ -1,0 +1,5 @@
+{
+  "maxKmPerDay": 1500,
+  "maxKmSameDay": 1500,
+  "pollIntervalMs": 2000
+}

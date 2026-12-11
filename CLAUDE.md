@@ -55,6 +55,8 @@ Supporting packages (approved 6 December 2026):
 | react, react-dom | Required peers of Next.js |
 | @tailwindcss/postcss | Tailwind CSS 4 integration with Next.js |
 | vite | Required peer dependency of vitest 5 |
+| server-only | Makes a Next.js build fail if a server module (secrets, file store) is imported from client code |
+| @types/react, @types/react-dom | Type definitions for React, used by the Next.js app |
 | forge-std, OpenZeppelin Contracts | Installed with `forge install` as git submodules pinned to tags |
 
 TypeScript scripts run with Node's built-in type stripping (`node script.ts`), so no `tsx`. TypeScript is pinned to 6.0.x because typescript-eslint 8.74 supports only versions below 6.1.
@@ -92,8 +94,8 @@ pnpm contracts:deploy:local         # deploy + write ABI and addresses to packag
 pnpm contracts:export-abi           # regenerate the ABI module from the build, without deploying
 pnpm vehicle-id <VIN>               # print the keyed vehicle ID (reads CONSORTIUM_ID_KEY from .env)
 pnpm format:check                   # Prettier + forge fmt --check (pnpm format to fix)
-pnpm seed                           # (later) register orgs, load demo vehicles
-pnpm checker                        # (later) run the consistency checker loop
+pnpm seed                           # on a fresh deploy: register orgs, load demo vehicles, check flags
+pnpm checker                        # run the consistency checker loop
 pnpm web                            # (later) Next.js dev server
 pnpm baseline                       # (later) start the shared-database service
 pnpm scenarios                      # (later) run all scenarios, write docs/scenarios.md

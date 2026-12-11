@@ -1,5 +1,23 @@
-// The one place scripts read their configuration from the environment (validated with zod).
+// The one place scripts read their configuration: environment variables, config files and paths.
+import {
+  checkerConfigSchema,
+  demoVehiclesSchema,
+  devOrganisationsSchema,
+  loadJsonConfig,
+  type CheckerConfig,
+  type DevOrganisations,
+} from "@vlh/shared";
+import { join } from "node:path";
 import { z } from "zod";
+
+/** Repository root, resolved from this file's location. */
+export const REPOSITORY_ROOT = join(import.meta.dirname, "..");
+
+/** Runtime data locations (git-ignored), shared with the checker service and the web app. */
+export const DATA_PATHS = {
+  storeDirectory: join(REPOSITORY_ROOT, "data/store"),
+  checkerStatePath: join(REPOSITORY_ROOT, "data/checker-state.json"),
+} as const;
 
 const consortiumKeySchema = z.object({
   CONSORTIUM_ID_KEY: z.string().min(1, "Set CONSORTIUM_ID_KEY in .env (see .env.example)."),
@@ -31,4 +49,34 @@ export function readChainConfig(): ChainConfig {
     chainId: environment.CHAIN_ID,
     networkMode: environment.NETWORK_MODE,
   };
+}
+
+/** config/orgs.dev.json: demo organisations and their Anvil account indices. */
+export function readDevOrganisations(): DevOrganisations {
+  return loadJsonConfig(join(REPOSITORY_ROOT, "config/orgs.dev.json"), devOrganisationsSchema);
+}
+
+/** config/checker.json: checker thresholds. */
+export function readCheckerConfig(): CheckerConfig {
+  return loadJsonConfig(join(REPOSITORY_ROOT, "config/checker.json"), checkerConfigSchema);
+}
+
+/** The synthetic VIN of a demo scenario, from config/demo-vehicles.json. */
+export function demoVin(scenarioId: string): string {
+  const vehicles = loadJsonConfig(
+    join(REPOSITORY_ROOT, "config/demo-vehicles.json"),
+    demoVehiclesSchema,
+  );
+  const vehicle = vehicles.find((candidate) => candidate.scenarioId === scenarioId);
+  if (vehicle === undefined) {
+    throw new Error(`config/demo-vehicles.json has no vehicle for ${scenarioId}.`);
+  }
+  return vehicle.vin;
+}
+
+/** Scenario IDs listed in config/demo-vehicles.json, which the seed script loads. */
+export function demoScenarioIds(): string[] {
+  return loadJsonConfig(join(REPOSITORY_ROOT, "config/demo-vehicles.json"), demoVehiclesSchema).map(
+    (vehicle) => vehicle.scenarioId,
+  );
 }
