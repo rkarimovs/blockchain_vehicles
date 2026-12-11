@@ -1,0 +1,111 @@
+// Everything the seed and the scenario runner share: registering the demo organisations, the
+// checker and reader for a deployment, and running one scenario with its flag comparison.
+import { createChecker } from "@vlh/checker";
+import {
+  createLedgerReader,
+  roleId,
+  sendContractCall,
+  type CheckerConfig,
+  type ContentStore,
+  type DevOrganisations,
+  type VehicleHistory,
+} from "@vlh/shared";
+import type { Address } from "viem";
+import type { LocalChain } from "../chain.ts";
+import { runScenario, type ExecutionContext, type ScenarioRun } from "./executor.ts";
+import { actualFlags, compareFlags, type ActualFlag } from "./expectations.ts";
+import type { Scenario } from "./types.ts";
+
+/** One deployment prepared for scenarios. */
+export interface DeploymentSetup {
+  chain: LocalChain;
+  contractAddress: Address;
+  deploymentBlock: bigint;
+  organisations: DevOrganisations;
+  store: ContentStore;
+  consortiumIdKey: string;
+  checkerConfig: CheckerConfig;
+  /** Block cursor file for this deployment's checker. */
+  checkerStatePath: string;
+}
+
+/** The outcome of one scenario. */
+export interface ScenarioResult {
+  scenario: Scenario;
+  /** Step outcomes; ends early if a step failed. */
+  outcomes: string[];
+  flags: ActualFlag[];
+  recordCount: number;
+  /** Empty when the scenario passed. */
+  problems: string[];
+}
+
+/** Registers every organisation in orgs.dev.json (SPEC.md §11) from the admin account. */
+export async function registerDemoOrganisations(setup: DeploymentSetup): Promise<void> {
+  const { chain, organisations } = setup;
+  const admin = chain.walletFor(organisations.adminAccountIndex);
+  for (const organisation of organisations.organisations) {
+    const account = chain.walletFor(organisation.accountIndex).account.address;
+    await sendContractCall(chain.publicClient, admin, setup.contractAddress, {
+      functionName: "registerOrganisation",
+      args: [account, roleId(organisation.role), organisation.name, organisation.countryCode],
+    });
+  }
+}
+
+/** Builds the execution context: the checker runs after every step (resolution 3.11). */
+function executionContext(setup: DeploymentSetup): ExecutionContext {
+  const { chain, organisations } = setup;
+  const checkerOrganisation = organisations.organisations.find(
+    (entry) => entry.role === "CHECKER_ROLE",
+  );
+  if (checkerOrganisation === undefined) throw new Error("orgs.dev.json lists no checker.");
+  const checker = createChecker({
+    publicClient: chain.publicClient,
+    walletClient: chain.walletFor(checkerOrganisation.accountIndex),
+    contractAddress: setup.contractAddress,
+    deploymentBlock: setup.deploymentBlock,
+    store: setup.store,
+    config: setup.checkerConfig,
+    statePath: setup.checkerStatePath,
+  });
+  return {
+    publicClient: chain.publicClient,
+    walletFor: chain.walletFor,
+    contractAddress: setup.contractAddress,
+    organisations,
+    store: setup.store,
+    consortiumIdKey: setup.consortiumIdKey,
+    reader: createLedgerReader(chain.publicClient, setup.contractAddress, setup.deploymentBlock),
+    afterStep: async () => void (await checker.processNewEvents()),
+  };
+}
+
+/** Runs the scenario and compares the vehicle's flags with the expected set. Never throws for a
+ * failing step; the failure becomes a problem in the result. */
+export async function runAndCheck(
+  scenario: Scenario,
+  setup: DeploymentSetup,
+): Promise<ScenarioResult> {
+  const context = executionContext(setup);
+  let run: ScenarioRun;
+  try {
+    run = await runScenario(scenario, context);
+  } catch (error) {
+    const cause =
+      error instanceof Error && error.cause instanceof Error
+        ? `: ${error.cause.message.split("\n")[0] ?? ""}`
+        : "";
+    const message = error instanceof Error ? error.message : String(error);
+    return { scenario, outcomes: [], flags: [], recordCount: 0, problems: [`${message}${cause}`] };
+  }
+  const history: VehicleHistory = await context.reader.readVehicleHistory(run.vehicleId);
+  const flags = actualFlags(history, run.recordIds);
+  return {
+    scenario,
+    outcomes: run.outcomes,
+    flags,
+    recordCount: history.records.length,
+    problems: compareFlags(scenario, flags),
+  };
+}

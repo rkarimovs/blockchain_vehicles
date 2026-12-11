@@ -74,5 +74,8 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
+      - name: Scenarios
+        run: CONSORTIUM_ID_KEY="$(openssl rand -hex 32)" pnpm scenarios
+
       - name: Dependency audit
         run: pnpm audit --audit-level high

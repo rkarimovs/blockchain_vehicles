@@ -19,6 +19,10 @@ export const s04OdometerReplacement: Scenario = {
     replacement("replacement", "garageLv", "2023-09-15", 150_200, 0, REPLACEMENT_INVOICE),
     connectedCarReading("reading4000", "2023-12-15", 4000),
     service("service9000", "garageLv", "2024-03-15", 9000),
+    { kind: "expectRecord", record: "reading150k", epoch: 0 },
+    { kind: "expectRecord", record: "replacement", epoch: 1, oldOdometerReading: 150_200 },
+    { kind: "expectRecord", record: "reading4000", epoch: 1 },
+    { kind: "expectRecord", record: "service9000", epoch: 1 },
   ],
   expectedFlags: [],
 };
