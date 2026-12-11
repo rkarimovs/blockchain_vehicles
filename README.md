@@ -84,27 +84,61 @@ docker compose restart anvil
 
 Then run `pnpm contracts:deploy:local` and `pnpm seed` again.
 
+## Run on four Besu validators (proposal, ADR-0008)
+
+Anvil is one node that whoever runs it can rewrite. The same demo also runs on a local network of four [Hyperledger Besu](https://besu.hyperledger.org) validators that must agree on every block (QBFT consensus, one block per second, no gas fees). This is a proposal for the team; see [ADR-0008](docs/adr/0008-local-besu-network.md).
+
+Start the four validators. The first start generates the genesis file and the validator keys inside Docker:
+
+```bash
+docker compose --profile besu up -d
+```
+
+Point the commands at node 1 by changing two lines in `.env`:
+
+```bash
+RPC_URL=http://127.0.0.1:8546
+CHAIN_ID=1337
+```
+
+Then deploy, seed and start the checker and web app as above. Each transaction now waits for a block, so the seed takes about a minute.
+
+To show that the nodes agree, and that the network survives one stopped validator:
+
+```bash
+pnpm besu:status
+docker compose stop besu-3
+pnpm besu:status
+docker compose start besu-3
+pnpm besu:status
+```
+
+With besu-3 stopped, the other three keep producing blocks. After the restart, besu-3 catches up, and all four report the same block hash and state root again.
+
+All four validators run on one computer, so this shows the mechanism, not independence between real organisations. To start the Besu network over, run `docker compose --profile besu down -v` and start it again. This removes the Besu volume, and also stops Anvil, whose chain then starts empty.
+
 ## Other commands
 
-| Command                                            | What it does                                                                                                                   |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm scenarios`                                   | Runs every scenario from SPEC.md §9 on fresh deployments and writes `docs/scenarios.md`                                        |
-| `pnpm baseline`                                    | Starts the shared-database service on http://127.0.0.1:4000; the first start writes demo API keys to `data/baseline-keys.json` |
-| `pnpm tamper`                                      | Shows what an operator can change in each system, and what traces remain                                                       |
-| `pnpm compare`                                     | Runs the comparison (scenarios on both systems, latency, gas, storage, code size, tamper test) and writes `docs/comparison.md` |
-| `pnpm vehicle-id <VIN>`                            | Prints the keyed vehicle ID for a VIN                                                                                          |
-| `pnpm contracts:test`                              | Contract tests, including fuzz tests                                                                                           |
-| `pnpm test`                                        | Unit tests (run `pnpm contracts:build` first)                                                                                  |
-| `pnpm test:integration`                            | Integration tests against Anvil                                                                                                |
-| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Code checks; CI runs these on every pull request                                                                               |
+| Command                                            | What it does                                                                                                                                                               |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm scenarios`                                   | Runs every scenario from SPEC.md §9 on fresh deployments and writes `docs/scenarios.md`                                                                                    |
+| `pnpm baseline`                                    | Starts the shared-database service on http://127.0.0.1:4000; the first start writes demo API keys to `data/baseline-keys.json`                                             |
+| `pnpm tamper`                                      | Shows what an operator can change in each system, and what traces remain                                                                                                   |
+| `pnpm compare`                                     | Runs the comparison (scenarios on both systems, latency, gas, storage, code size, tamper test) and writes `docs/comparison.md` (Anvil) or `docs/comparison-besu.md` (Besu) |
+| `pnpm besu:status`                                 | Shows whether the running Besu validators agree on the latest blocks                                                                                                       |
+| `pnpm vehicle-id <VIN>`                            | Prints the keyed vehicle ID for a VIN                                                                                                                                      |
+| `pnpm contracts:test`                              | Contract tests, including fuzz tests                                                                                                                                       |
+| `pnpm test`                                        | Unit tests (run `pnpm contracts:build` first)                                                                                                                              |
+| `pnpm test:integration`                            | Integration tests against Anvil                                                                                                                                            |
+| `pnpm lint`, `pnpm typecheck`, `pnpm format:check` | Code checks; CI runs these on every pull request                                                                                                                           |
 
 ## Security notes
 
-- The web app signs transactions with Anvil's public dev keys, and only when `NETWORK_MODE=local` and the chain ID is 31337. In a real deployment each organisation signs with its own wallet or HSM.
+- The web app signs transactions with Anvil's public dev keys, and only when `NETWORK_MODE=local` and the chain is a local one (31337 for Anvil, 1337 for the local Besu network). In a real deployment each organisation signs with its own wallet or HSM.
 - `CONSORTIUM_ID_KEY` in `.env.example` is a placeholder. Real deployments use a secret held by the consortium's servers. Never commit `.env`.
 - No personal data is stored anywhere. Vehicles appear on-chain only as keyed hashes of their VINs.
 
 ## Status
 
-- Working prototype on a local chain.
-- The deployment network (private Hyperledger Besu or Arbitrum Sepolia) is still open; see [PROGRESS.md](PROGRESS.md) for the open questions.
+- Working prototype on a local Anvil chain, and on a local four-validator Besu network (proposal, ADR-0008).
+- Whether to deploy beyond this computer (a Besu network run by several members, or Arbitrum Sepolia) is still open; see [PROGRESS.md](PROGRESS.md) for the open questions.

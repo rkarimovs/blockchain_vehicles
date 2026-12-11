@@ -1,21 +1,22 @@
 # PROGRESS
 
-Last updated: 6 December 2026.
+Last updated: 11 December 2026.
 
 ## Status
 
-| Phase        | State                                                 |
-| ------------ | ----------------------------------------------------- |
-| 1 Foundation | Done, branch `phase-1-foundation` (pushed, no PR yet) |
-| 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)   |
-| Gate A       | Confirmed 6 December 2026                             |
-| 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
-| 4 Web        | Done, branch `phase-4-web` (pushed, no PR yet)        |
-| 5 Scenarios  | Done, branch `phase-5-scenarios` (pushed, no PR yet)  |
-| Gate B       | Confirmed 6 December 2026                             |
-| 6 Baseline   | Done, branch `phase-6-baseline` (pushed, no PR yet)   |
-| 7 Docs       | Done, branch `phase-7-docs` (pushed, no PR yet)       |
-| Gate C       | Waiting for the humans' review of docs and comparison |
+| Phase        | State                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| 1 Foundation | Done, branch `phase-1-foundation` (pushed, no PR yet)                                  |
+| 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)                                    |
+| Gate A       | Confirmed 6 December 2026                                                              |
+| 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)                                    |
+| 4 Web        | Done, branch `phase-4-web` (pushed, no PR yet)                                         |
+| 5 Scenarios  | Done, branch `phase-5-scenarios` (pushed, no PR yet)                                   |
+| Gate B       | Confirmed 6 December 2026                                                              |
+| 6 Baseline   | Done, branch `phase-6-baseline` (pushed, no PR yet)                                    |
+| 7 Docs       | Done, branch `phase-7-docs` (pushed, no PR yet)                                        |
+| Gate C       | Waiting for the humans' review of docs and comparison                                  |
+| Besu network | Proposal on branch `besu-network` (local, not pushed); ADR-0008 for the team to accept |
 
 ## Done
 
@@ -43,9 +44,32 @@ Last updated: 6 December 2026.
 - Phase 7, docs: `README.md` (prerequisites, demo setup, commands), `docs/architecture.md` (components, on-chain and off-chain data, Mermaid component and sequence diagrams, signing and secrets, trust boundaries, baseline API), `docs/stack.md` (tools per layer with reasons), `docs/demo.md` (10-minute script, rehearsed in the browser on 6 December 2026, including the live submission, checker flag and review), PlantUML use case, sequence and class diagrams in `docs/diagrams/`, and invoice files for the S9 document check. The README steps were followed in a fresh clone (submodules, install, build, deploy, seed, web app) and work.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
+## Besu network (proposal, 11 December 2026)
+
+Feedback said the blockchain was "still local": Anvil is one node its operator can rewrite. Branch `besu-network` (from `phase-7-docs`) adds a local four-validator Besu network next to Anvil. It is a proposal the team has not discussed yet, so it stays on its own branch until the team agrees.
+
+- Verified first on a fresh machine (11 December), before any change: 114 contract tests, 139 unit tests, 30 integration tests, seed, 12/12 scenarios and the comparison all pass on Anvil.
+- `docker compose --profile besu up -d`: four Besu 26.11.3 validators, QBFT, one-second blocks, zero base fee, chain ID 1337, static peers on a private Docker network, RPC on 127.0.0.1:8546–8549. Genesis and validator keys are generated at first start (`config/besu/init.sh`), so no node key is in git. Anvil is unchanged and still the default.
+- Scripts, the checker CLI and the web app build their chain from `CHAIN_ID` (`packages/shared/src/chainConnection.ts`) and poll every 200 ms.
+- Dev keys are allowed on chain 1337 as well as 31337 (`isLocalNetwork`). This changes a CLAUDE.md rule; the team must approve it.
+- Fixed: the checker's block cursor now records the chain ID. A fresh Anvil chain and a fresh Besu network give the same contract address, so the old cursor could make the checker skip records after switching chains.
+- `pnpm besu:status` shows each node's height, peers and validators, and whether all running nodes have the same block hash and state root. Checked by hand: with besu-3 stopped the other three keep producing blocks; after a restart besu-3 catches up and all four agree.
+- On Besu: deploy, seed (about 1 minute), 12/12 scenarios (about 3 minutes), the checker loop and the web app (history, cross-border badge, act-as list) work.
+- `pnpm compare` on Besu writes `docs/comparison-besu.md`. The tamper demo's ledger half needs Anvil's `anvil_setStorageAt`, so on Besu only the baseline half runs and the report says why.
+- Measured on 11 December: a ledger write takes about 1 s on Besu (mean 998 ms, p95 about 1,055 ms; one consensus round per write), against about 12 ms on Anvil and 0.4 ms on the baseline. Gas is identical on both chains. `docs/comparison.md` was regenerated on Anvil the same day (new wording, code size).
+- With besu-3 stopped, all 12 scenarios still pass (7.5 minutes instead of 3.3, because the others wait out besu-3's turn to propose). After a restart, besu-3 catches up and all four agree.
+- Docs: ADR-0008 (proposed), CLAUDE.md (dev-key rule, ask-first rule, commands), README (Besu section), `docs/demo.md` (optional step 9), `docs/architecture.md` (deployment section with a Mermaid diagram), `docs/stack.md`, `.env.example`.
+
+For the team to decide:
+
+1. Accept or reject ADR-0008, and with it the CLAUDE.md change that lets dev keys sign on chain 1337.
+2. Whether to run the presentation demo on Besu or on Anvil.
+3. Whether CI should also run the scenarios on Besu (about 4 minutes more per run).
+4. How to merge: `besu-network` sits on top of `phase-7-docs`, so it can be merged after the phase branches.
+
 ## In progress
 
-- Nothing; stopped at Gate C.
+- Nothing; stopped at Gate C. The Besu proposal waits for the team.
 
 ## Next
 

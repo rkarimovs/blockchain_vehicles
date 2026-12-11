@@ -33,7 +33,7 @@ flowchart LR
   end
 
   Checker["services/checker<br/>(polling loop)"]
-  Chain[("Anvil node<br/>VehicleHistory contract")]
+  Chain[("Local chain: Anvil node,<br/>or four Besu validators<br/>VehicleHistory contract")]
   Store[("data/store<br/>content-addressed files")]
   Baseline["services/baseline<br/>(Fastify + SQLite)"]
   DB[("data/baseline.sqlite")]
@@ -139,7 +139,7 @@ A resolved flag stays attached to its record with the resolution, the reviewer a
 
 ## 6. Signing, keys and secrets
 
-**Local signing (prototype only).** In local mode (`NETWORK_MODE=local` and chain ID 31337) the API routes sign transactions with the chosen organisation's Anvil dev key. The keys are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`); `config/orgs.dev.json` holds only account indices, names and roles. The "act as" selector exists only in this mode. **In a real deployment each organisation signs with its own wallet or HSM, and the web app never holds anyone's key.** On any other network the signing routes refuse to run and the selector is hidden.
+**Local signing (prototype only).** In local mode (`NETWORK_MODE=local` on a local chain: 31337 for Anvil, 1337 for the local Besu network) the API routes sign transactions with the chosen organisation's Anvil dev key. The keys are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`); `config/orgs.dev.json` holds only account indices, names and roles. The "act as" selector exists only in this mode. **In a real deployment each organisation signs with its own wallet or HSM, and the web app never holds anyone's key.** On any other network the signing routes refuse to run and the selector is hidden.
 
 | Secret              | Where it is read                                                                              | Rule                                                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -156,13 +156,13 @@ Other boundaries:
 
 ## 7. Trust boundaries
 
-| Party                   | Trusted for                                         | Not trusted for                                                                                                                                                                                                       |
-| ----------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Submitting organisation | What its records say (records are _reported by_ it) | Anything about other organisations' records                                                                                                                                                                           |
-| Checker                 | Pointing out inconsistencies                        | Deciding anything; it only flags                                                                                                                                                                                      |
-| Review desk             | Resolving flags with a reason                       | Changing or hiding records                                                                                                                                                                                            |
-| Admin                   | Registering, deactivating, pausing                  | Editing records: there is no such function (rule G3). If it grants itself a role, its records carry its own address (S8).                                                                                             |
-| Node operators          | Running the network                                 | Rewriting history. With several independent nodes, one node's changed state disagrees with the others. In this prototype a single Anvil node runs everything (see the tamper test in [comparison.md](comparison.md)). |
+| Party                   | Trusted for                                         | Not trusted for                                                                                                                                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Submitting organisation | What its records say (records are _reported by_ it) | Anything about other organisations' records                                                                                                                                                                                                                                         |
+| Checker                 | Pointing out inconsistencies                        | Deciding anything; it only flags                                                                                                                                                                                                                                                    |
+| Review desk             | Resolving flags with a reason                       | Changing or hiding records                                                                                                                                                                                                                                                          |
+| Admin                   | Registering, deactivating, pausing                  | Editing records: there is no such function (rule G3). If it grants itself a role, its records carry its own address (S8).                                                                                                                                                           |
+| Node operators          | Running the network                                 | Rewriting history. With several independent nodes, one node's changed state disagrees with the others. On Anvil a single node runs everything (see the tamper test in [comparison.md](comparison.md)); the local Besu network has four validators, but one person runs all of them. |
 
 ## 8. The baseline
 
@@ -186,9 +186,30 @@ The API is append-only, but whoever operates the server can run any SQL, the aud
 
 Everything runs locally:
 
-- Anvil in Docker (`docker compose up -d anvil`)
+- a chain in Docker: Anvil (`docker compose up -d anvil`), or four Besu validators (`docker compose --profile besu up -d`, see below)
 - the contract deployed by `pnpm contracts:deploy:local`
 - the checker and the web app as Node processes
 - the baseline on 127.0.0.1:4000.
 
-The deployment network (private Hyperledger Besu or Arbitrum Sepolia) is still open (ADR-0001, SPEC.md §13). The contract and the TypeScript code take the RPC URL and chain ID from the environment, so the move needs configuration, not code changes, apart from real key management.
+**The local Besu network (proposal, [ADR-0008](adr/0008-local-besu-network.md)).**
+
+- **Validators.** Four Hyperledger Besu validators agree on each block with QBFT: one block per second, zero base fee, chain ID 1337. A block needs three of the four, so the network keeps running with one validator down.
+- **Network.** The validators find each other only through a static peer list on a private Docker network. Each publishes its RPC endpoint on 127.0.0.1, ports 8546 to 8549.
+- **Keys.** A one-off container generates the genesis file and the validator keys at first start, so no node key is in git. Anvil's 20 dev accounts are funded in the genesis file, so the same demo organisations sign on both chains.
+- **Status.** `pnpm besu:status` compares the nodes' block hashes and state roots.
+
+```mermaid
+flowchart LR
+  Scripts["Scripts, checker, web app"] -- "RPC :8546" --> B1
+  subgraph Besu["Docker network 172.29.0.0/24"]
+    B1["besu-1"] <--> B2["besu-2"]
+    B1 <--> B3["besu-3"]
+    B1 <--> B4["besu-4"]
+    B2 <--> B3
+    B2 <--> B4
+    B3 <--> B4
+  end
+  Status["pnpm besu:status"] -. "RPC :8546-8549" .-> Besu
+```
+
+Whether to deploy beyond this computer is still open (ADR-0001, SPEC.md §13): a Besu network with one validator per member organisation, or Arbitrum Sepolia. Every component takes the RPC URL and chain ID from the environment; a real deployment would also need real key management instead of dev keys.

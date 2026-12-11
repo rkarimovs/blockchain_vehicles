@@ -20,3 +20,4 @@ Write standard Solidity with no chain-specific features. Develop and test on a l
 - All tests and demos run without fees or external services.
 - A single Anvil node can be rewritten by whoever runs it, so local results show provenance, not tamper resistance. The comparison report must say this.
 - Deploying to a real network is a later, separate task that needs the humans' approval.
+- ADR-0008 (proposed) adds a local four-validator Besu network next to Anvil.
