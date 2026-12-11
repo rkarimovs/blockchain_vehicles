@@ -1,5 +1,6 @@
 import { normaliseVin } from "@vlh/shared";
 import type { Hex } from "viem";
+import { CountryFlag } from "../../components/CountryFlag.tsx";
 import { FlagSummary } from "../../components/FlagSummary.tsx";
 import { MileageChart } from "../../components/MileageChart.tsx";
 import { Notice } from "../../components/Notice.tsx";
@@ -101,9 +102,14 @@ function TimelineItem({
         </header>
         <p className="text-sm text-slate-700">
           Reported by{" "}
-          {organisation === undefined
-            ? "an unregistered account"
-            : `${organisation.name} (${organisation.countryCode}, ${ROLE_LABELS[organisation.role]})`}
+          {organisation === undefined ? (
+            "an unregistered account"
+          ) : (
+            <>
+              {organisation.name} (<CountryFlag countryCode={organisation.countryCode} />,{" "}
+              {ROLE_LABELS[organisation.role]})
+            </>
+          )}
         </p>
         {superseded && (
           <p className="mt-1 text-sm font-medium text-amber-800">
