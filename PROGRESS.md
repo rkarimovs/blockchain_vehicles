@@ -14,6 +14,8 @@ Last updated: 6 December 2026.
 | 5 Scenarios  | Done, branch `phase-5-scenarios` (pushed, no PR yet)  |
 | Gate B       | Confirmed 6 December 2026                             |
 | 6 Baseline   | Done, branch `phase-6-baseline` (pushed, no PR yet)   |
+| 7 Docs       | Done, branch `phase-7-docs` (pushed, no PR yet)       |
+| Gate C       | Waiting for the humans' review of docs and comparison |
 
 ## Done
 
@@ -38,15 +40,16 @@ Last updated: 6 December 2026.
 - Phase 6, scenarios on both systems: the executor runs steps against a `ScenarioBackend` (ledger or baseline HTTP client). All scenarios except S8 pass on the baseline; S8 (contract mechanics) is skipped and its counterpart is the tamper demo.
 - Phase 6, `pnpm tamper` (`scripts/tamper-baseline.ts`): an operator rewrites a rolled-back reading and hides its flag. Baseline: SQL `UPDATE`/`DELETE` including the audit log; no trace remains. Ledger: impossible through the contract; rewriting the single Anvil node's storage with `anvil_setStorageAt` changes what reads return, but the submitting transaction's input and the `FlagRaised` log still contradict it.
 - Phase 6, `pnpm compare`: writes `docs/comparison.md` with scenario results on both systems, write latency (mean, p95; 100 writes per record type), gas per record type and per flag operation, storage per record (on-chain sizes from the forge storage layout, measured SQLite growth, log and store bytes), lines of code, setup steps, the tamper outcome and a draft trust and governance table. CI runs it.
+- Phase 7, docs: `README.md` (prerequisites, demo setup, commands), `docs/architecture.md` (components, on-chain and off-chain data, Mermaid component and sequence diagrams, signing and secrets, trust boundaries, baseline API), `docs/stack.md` (tools per layer with reasons), `docs/demo.md` (10-minute script, rehearsed in the browser on 6 December 2026, including the live submission, checker flag and review), PlantUML use case, sequence and class diagrams in `docs/diagrams/`, and invoice files for the S9 document check. The README steps were followed in a fresh clone (submodules, install, build, deploy, seed, web app) and work.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
 
-- Phase 7: documentation.
+- Nothing; stopped at Gate C.
 
 ## Next
 
-- Phase 7: `docs/architecture.md`, `docs/stack.md`, `docs/demo.md`, diagrams, README; then Gate C.
+- Gate C: the humans review the documentation, the diagrams and `docs/comparison.md`.
 - The humans review the draft trust and governance table in `docs/comparison.md` (it lives in `scripts/compare/qualitative.ts`).
 
 ## Open questions for the humans (SPEC.md §13)
@@ -62,6 +65,7 @@ Last updated: 6 December 2026.
 - The workflow triggers on pull requests and pushes to `main`, so pushing a phase branch alone does not run CI.
 - The web signing routes (`/api/records`, `/api/flags/resolve`, `/api/admin`, `/api/verify`) have no automated tests against a chain; they use the demo deployment address from `packages/shared`, and a test would change the demo data. They were checked by hand on 6 December 2026 (browser and curl: submission with an on-chain flag, resolution, pause and paused submission, correction by another garage, original and altered S9 invoice, cross-site post refused with 403). The logic they call (form parsing, call encoding, reader) has unit and integration tests.
 - CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
+- The PlantUML diagrams and the Mermaid diagrams in `docs/architecture.md` have not been rendered here: PlantUML is not installed, and rendering through an online service would send the files out. They were written against the code and should be rendered once (see `docs/diagrams/README.md`) before they go into the paper.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
 
 ## Deviations from the spec and assumptions

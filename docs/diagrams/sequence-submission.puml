@@ -1,0 +1,59 @@
+@startuml sequence-submission
+' A garage submits a service record through the web app; the checker evaluates it afterwards.
+' Names match the code: web/app/api/records/route.ts, packages/shared, services/checker.
+title Submitting a record and checking it
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "Garage staff" as Staff
+participant "Web app\n/submit" as Page
+participant "API route\nPOST /api/records" as Route
+participant "Content store\n(store.ts)" as Store
+participant "VehicleHistory\ncontract" as Contract
+participant "Checker\n(checker.ts)" as Checker
+
+Staff -> Page : fill in form (VIN, event time,\nmileage, work items, document)
+Page -> Route : POST multipart form
+Route -> Route : isSameOrigin(request)
+Route -> Route : parseRecordForm(form) (zod)
+Route -> Route : checkUpload(type, bytes)
+Route -> Route : vehicleIdOf(vin)\n= HMAC-SHA256(CONSORTIUM_ID_KEY, VIN)
+Route -> Store : putJson(details)
+Store --> Route : detailsHash
+opt document attached
+  Route -> Store : putBytes(document)
+  Store --> Route : documentHash
+end
+Route -> Contract : submitRecord(vehicleId, recordType, hasMileage, mileage,\neventTime, detailsHash, documentHash, correctsRecordId)\nsigned with the garage's key (local mode only)
+activate Contract
+Contract -> Contract : whenNotPaused,\nonlyActiveOrganisation(requiredRole(recordType))
+Contract -> Contract : _validateRecordInput (V1-V3)
+alt correctsRecordId == 0
+  Contract -> Contract : _submitNewRecord
+  Contract -> Contract : _applyMileageRules (M2, M3)
+  opt eventTime >= lastEventTime and mileage < lastMileage
+    Contract -> Contract : _storeFlag(MileageDecrease,\nraisedBy = contract)
+    Contract -->> Route : event FlagRaised
+  end
+else correction
+  Contract -> Contract : _submitCorrection (C-1 to C-3)
+end
+Contract -->> Route : event RecordSubmitted(recordId, vehicleId, submitter, ...)
+deactivate Contract
+Route --> Page : redirect with "Stored as record N" and any flag
+Page --> Staff : result message
+
+== Later: checker loop (every pollIntervalMs) ==
+Checker -> Contract : getContractEvents(RecordSubmitted, from cursor)
+loop each new record
+  Checker -> Contract : readVehicleHistory(vehicleId, upToRecordId)
+  Checker -> Checker : proposeFlags(history, config)\nrules C1-C4
+  loop each proposed flag
+    Checker -> Store : putJson(evidence)
+    Store --> Checker : evidenceHash
+    Checker -> Contract : raiseFlag(recordId, reason, evidenceHash)
+    Contract -->> Checker : event FlagRaised
+  end
+end
+Checker -> Checker : writeLastProcessedBlock(cursor)
+@enduml

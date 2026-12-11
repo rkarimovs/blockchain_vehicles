@@ -1,0 +1,163 @@
+@startuml class-offchain
+' The off-chain TypeScript model: packages/shared, services/checker, services/baseline, scripts.
+' Factory functions return plain objects; they are drawn as classes implementing interfaces.
+title Off-chain components (TypeScript)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "packages/shared" {
+  class LedgerRecord <<type>> {
+    recordId : number
+    vehicleId : Hex
+    recordType : RecordTypeName
+    submitter : Address
+    eventTime : number
+    submittedAt : number
+    correctsRecordId : number
+    mileage : number | null
+    odometerEpochAtSubmission : number
+    detailsHash : Hex
+    documentHash : Hex | null
+    oldOdometerReading : number | null
+  }
+
+  class LedgerFlag <<type>> {
+    flagId : number
+    recordId : number
+    reason : FlagReasonName
+    raisedBy : Address
+    raisedByContract : boolean
+    evidenceHash : Hex | null
+    raisedAt : number
+    resolution : ResolutionName
+    resolvedBy : Address | null
+    resolutionNoteHash : Hex | null
+    resolvedAt : number | null
+  }
+
+  class OrganisationInfo <<type>> {
+    account : Address
+    name : string
+    countryCode : string
+    role : OrganisationRoleName
+    active : boolean
+    registeredAt : number
+  }
+
+  class VehicleHistory <<type>> {
+    vehicleId : Hex
+    records : LedgerRecord[]
+    flags : LedgerFlag[]
+    organisations : Record<string, OrganisationInfo>
+  }
+
+  interface LedgerReader {
+    readVehicleHistory(vehicleId, upToRecordId?) : VehicleHistory
+    readOrganisation(account) : OrganisationInfo
+    readOrganisations() : OrganisationInfo[]
+    readAllFlags() : LedgerFlag[]
+    readRecord(recordId) : LedgerRecord
+    readRecordTransactions(vehicleId) : Map<number, Hex>
+    isPaused() : boolean
+  }
+
+  interface ContentStore {
+    putBytes(bytes) : Hex
+    putJson(value) : Hex
+    getBytes(hash) : Uint8Array
+    getJson(hash) : unknown
+  }
+
+  class ledgerWriter <<module>> {
+    submitRecordCall(RecordSubmission) : ContractCall
+    odometerReplacementCall(OdometerReplacement) : ContractCall
+    resolveFlagCall(flagId, resolution, noteHash) : ContractCall
+    sendContractCall(client, wallet, address, call) : Receipt
+    simulateRevert(client, account, address, call) : string
+  }
+
+  class checkerRules <<module>> {
+    proposeFlags(history, config) : ProposedFlag[]
+  }
+
+  class ProposedFlag <<type>> {
+    recordId : number
+    reason : FlagReasonName
+    evidence : FlagEvidence
+  }
+
+  class identity <<module>> {
+    normaliseVin(rawVin) : string
+    vehicleIdFromVin(rawVin, consortiumIdKey) : Hex
+    canonicalJson(value) : string
+    hashJson(value) : Hex
+    hashDocument(bytes) : Hex
+  }
+}
+
+package "services/checker" {
+  interface Checker {
+    processNewEvents() : RaisedFlag[]
+  }
+}
+
+package "services/baseline" {
+  class BaselineService <<object>> {
+    submitRecord(caller, input) : number
+    recordOdometerReplacement(caller, input) : number
+    resolveFlag(caller, flagId, resolution, noteHash)
+    registerOrganisation(caller, entry) : string | null
+    deactivateOrganisation(caller, account)
+    setPaused(caller, paused)
+    authenticate(apiKey) : Address
+    vehicleHistory(vehicleId) : VehicleHistory
+  }
+  class Repository <<object>> {
+    prepared statements only
+  }
+}
+
+package "scripts/scenarios" {
+  interface ScenarioBackend {
+    name : "ledger" | "baseline"
+    submit(actor, submission) : number
+    replace(actor, replacement) : number
+    resolve(actor, flagId, resolution, noteHash)
+    attempt(actor, write) : string | undefined
+    admin(step)
+    readHistory(vehicleId) : VehicleHistory
+    readRecord(recordId) : LedgerRecord
+    vehicleState(vehicleId)
+    afterStep()
+  }
+  class LedgerBackend <<object>>
+  class BaselineBackend <<object>>
+  class Scenario <<type>> {
+    id : string
+    vin : string
+    steps : Step[]
+    expectedFlags : ExpectedFlag[]
+    baselineSkip? : string
+  }
+}
+
+VehicleHistory "1" *-- "0..*" LedgerRecord
+VehicleHistory "1" *-- "0..*" LedgerFlag
+VehicleHistory "1" o-- "0..*" OrganisationInfo
+LedgerReader ..> VehicleHistory : returns
+checkerRules ..> VehicleHistory : reads
+checkerRules ..> ProposedFlag : returns
+Checker ..> LedgerReader : uses
+Checker ..> checkerRules : uses
+Checker ..> ContentStore : stores evidence
+BaselineService ..> checkerRules : runs in each write
+BaselineService ..> ContentStore : stores evidence
+BaselineService --> Repository
+ScenarioBackend <|.. LedgerBackend
+ScenarioBackend <|.. BaselineBackend
+LedgerBackend ..> ledgerWriter : uses
+LedgerBackend ..> LedgerReader : uses
+LedgerBackend ..> Checker : afterStep
+BaselineBackend ..> BaselineService : HTTP (Fastify)
+Scenario ..> ScenarioBackend : runScenario(scenario, context)
+@enduml

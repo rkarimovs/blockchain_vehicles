@@ -1,0 +1,41 @@
+@startuml sequence-review
+' The review desk resolves a flag. Names match web/app/review and web/app/api/flags/resolve.
+title Reviewing and resolving a flag
+autonumber
+skinparam responseMessageBelowArrow true
+
+actor "Review desk" as Desk
+participant "Web app\n/review" as Page
+participant "Ledger reader\n(ledgerReader.ts)" as Reader
+participant "Content store\n(store.ts)" as Store
+participant "API route\nPOST /api/flags/resolve" as Route
+participant "VehicleHistory\ncontract" as Contract
+
+Desk -> Page : open the review queue
+Page -> Reader : readAllFlags()
+Reader -> Contract : flagCount(), getFlag(id)
+Page -> Reader : readVehicleHistory(vehicleId) for each open flag
+Reader -> Contract : getVehicleRecordIds, getRecord,\ngetRecordFlagIds, getOrganisation
+Page -> Store : getJson(evidenceHash)
+Page --> Desk : open flags with the flagged record,\nthe previous reading and the evidence
+
+Desk -> Route : POST flagId, resolution, note
+Route -> Route : isSameOrigin(request)
+Route -> Route : resolutionFormSchema.safeParse (zod)
+Route -> Store : putJson({ note })
+Store --> Route : noteHash
+Route -> Contract : resolveFlag(flagId, resolution, noteHash)\nsigned with the reviewer's key (local mode only)
+activate Contract
+Contract -> Contract : whenNotPaused,\nonlyActiveOrganisation(REVIEWER_ROLE)
+Contract -> Contract : flag exists (F4), resolution != None (F2),\nnote != 0 (F4), not yet resolved (F1)
+Contract -> Contract : set resolution, resolvedBy,\nresolutionNoteHash, resolvedAt;\nclear the open-flag marker (F3)
+Contract -->> Route : event FlagResolved(flagId, reviewer, resolution, noteHash)
+deactivate Contract
+Route --> Page : redirect with "Flag N resolved."
+Page --> Desk : queue without the resolved flag
+
+note over Contract
+  The flag stays attached to its record (F1);
+  there is no function to delete or reopen it.
+end note
+@enduml
