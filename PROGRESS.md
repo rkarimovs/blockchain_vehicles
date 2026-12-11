@@ -1,21 +1,22 @@
 # PROGRESS
 
-Last updated: 6 December 2026.
+Last updated: 11 December 2026.
 
 ## Status
 
-| Phase        | State                                                 |
-| ------------ | ----------------------------------------------------- |
-| 1 Foundation | Done, branch `phase-1-foundation` (pushed, no PR yet) |
-| 2 Contract   | Done, branch `phase-2-contract` (pushed, no PR yet)   |
-| Gate A       | Confirmed 6 December 2026                             |
-| 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
-| 4 Web        | Done, branch `phase-4-web` (pushed, no PR yet)        |
-| 5 Scenarios  | Done, branch `phase-5-scenarios` (pushed, no PR yet)  |
-| Gate B       | Confirmed 6 December 2026                             |
-| 6 Baseline   | Done, branch `phase-6-baseline` (pushed, no PR yet)   |
-| 7 Docs       | Done, branch `phase-7-docs` (pushed, no PR yet)       |
-| Gate C       | Waiting for the humans' review of docs and comparison |
+| Phase                  | State                                                 |
+| ---------------------- | ----------------------------------------------------- |
+| 1 Foundation           | Done, branch `phase-1-foundation` (pushed, no PR yet) |
+| 2 Contract             | Done, branch `phase-2-contract` (pushed, no PR yet)   |
+| Gate A                 | Confirmed 6 December 2026                             |
+| 3 Off-chain            | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
+| 4 Web                  | Done, branch `phase-4-web` (pushed, no PR yet)        |
+| 5 Scenarios            | Done, branch `phase-5-scenarios` (pushed, no PR yet)  |
+| Gate B                 | Confirmed 6 December 2026                             |
+| 6 Baseline             | Done, branch `phase-6-baseline` (pushed, no PR yet)   |
+| 7 Docs                 | Done, branch `phase-7-docs` (pushed, no PR yet)       |
+| Gate C                 | Waiting for the humans' review of docs and comparison |
+| Stretch: mileage chart | Done, branch `feat/mileage-chart` (local, not pushed) |
 
 ## Done
 
@@ -41,6 +42,7 @@ Last updated: 6 December 2026.
 - Phase 6, `pnpm tamper` (`scripts/tamper-baseline.ts`): an operator rewrites a rolled-back reading and hides its flag. Baseline: SQL `UPDATE`/`DELETE` including the audit log; no trace remains. Ledger: impossible through the contract; rewriting the single Anvil node's storage with `anvil_setStorageAt` changes what reads return, but the submitting transaction's input and the `FlagRaised` log still contradict it.
 - Phase 6, `pnpm compare`: writes `docs/comparison.md` with scenario results on both systems, write latency (mean, p95; 100 writes per record type), gas per record type and per flag operation, storage per record (on-chain sizes from the forge storage layout, measured SQLite growth, log and store bytes), lines of code, setup steps, the tamper outcome and a draft trust and governance table. CI runs it.
 - Phase 7, docs: `README.md` (prerequisites, demo setup, commands), `docs/architecture.md` (components, on-chain and off-chain data, Mermaid component and sequence diagrams, signing and secrets, trust boundaries, baseline API), `docs/stack.md` (tools per layer with reasons), `docs/demo.md` (10-minute script, rehearsed in the browser on 6 December 2026, including the live submission, checker flag and review), PlantUML use case, sequence and class diagrams in `docs/diagrams/`, and invoice files for the S9 document check. The README steps were followed in a fresh clone (submodules, install, build, deploy, seed, web app) and work.
+- Stretch, mileage chart on `/vehicle/[vin]`: effective readings over event time as plain SVG (no chart library, no client-side JavaScript), one line per odometer with a dashed marker at each replacement, readings with an open flag as red diamonds and with only resolved flags as grey diamonds (shape as well as colour), a tooltip per reading, and a "Readings as a table" section with the same data as text and links to each record. Flags raised on an original stay on its corrected reading. Layout maths in `web/lib/mileageChart.ts` with 10 unit tests; the timeline and chart tests share `web/test/historyFixtures.ts`.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
@@ -67,6 +69,7 @@ Last updated: 6 December 2026.
 - CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
 - The PlantUML diagrams and the Mermaid diagrams in `docs/architecture.md` have not been rendered here: PlantUML is not installed, and rendering through an online service would send the files out. They were written against the code and should be rendered once (see `docs/diagrams/README.md`) before they go into the paper.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
+- The mileage chart was checked with unit tests, `next build` and a static render of the component with sample data, not against a seeded chain: Docker was not running and Foundry is not installed on that machine. Check it once on the demo chain (`/vehicle/<demo VIN>`).
 
 ## Deviations from the spec and assumptions
 
