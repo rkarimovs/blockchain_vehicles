@@ -1,68 +1,6 @@
-import type { LedgerFlag, LedgerRecord, OrganisationInfo, VehicleHistory } from "@vlh/shared";
-import type { Address } from "viem";
 import { describe, expect, it } from "vitest";
 import { buildTimeline } from "../lib/timeline.ts";
-
-const DAY = 86_400;
-const BASE_TIME = 1_600_000_000;
-const MANUFACTURER_DE: Address = "0x00000000000000000000000000000000000000d1";
-const GARAGE_LV: Address = "0x00000000000000000000000000000000000000a2";
-const CONTRACT: Address = "0x00000000000000000000000000000000000000cc";
-
-function organisation(account: Address, countryCode: string): OrganisationInfo {
-  const role = countryCode === "DE" ? "MANUFACTURER_ROLE" : "GARAGE_ROLE";
-  return { account, name: `Org ${countryCode}`, countryCode, role, active: true, registeredAt: 1 };
-}
-
-function record(
-  recordId: number,
-  days: number,
-  overrides: Partial<LedgerRecord> = {},
-): LedgerRecord {
-  return {
-    recordId,
-    vehicleId: `0x${"11".repeat(32)}`,
-    recordType: "Service",
-    submitter: GARAGE_LV,
-    eventTime: BASE_TIME + days * DAY,
-    submittedAt: BASE_TIME,
-    correctsRecordId: 0,
-    mileage: 10_000,
-    odometerEpochAtSubmission: 0,
-    detailsHash: `0x${"22".repeat(32)}`,
-    documentHash: null,
-    oldOdometerReading: null,
-    ...overrides,
-  };
-}
-
-function decreaseFlag(flagId: number, recordId: number): LedgerFlag {
-  return {
-    flagId,
-    recordId,
-    reason: "MileageDecrease",
-    raisedBy: CONTRACT,
-    raisedByContract: true,
-    evidenceHash: null,
-    raisedAt: BASE_TIME,
-    resolution: "None",
-    resolvedBy: null,
-    resolutionNoteHash: null,
-    resolvedAt: null,
-  };
-}
-
-function history(records: LedgerRecord[], flags: LedgerFlag[] = []): VehicleHistory {
-  return {
-    vehicleId: `0x${"11".repeat(32)}`,
-    records,
-    flags,
-    organisations: {
-      [MANUFACTURER_DE]: organisation(MANUFACTURER_DE, "DE"),
-      [GARAGE_LV]: organisation(GARAGE_LV, "LV"),
-    },
-  };
-}
+import { decreaseFlag, history, MANUFACTURER_DE, record } from "./historyFixtures.ts";
 
 describe("buildTimeline", () => {
   it("orders records by event time, not submission order", () => {
