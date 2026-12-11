@@ -1,6 +1,6 @@
 # SPEC.md: Verifiable vehicle lifecycle history (prototype)
 
-Version 1.0 · 6 December 2026 · Group 1, DatZM029 "Blockchain for Business", University of Latvia
+Version 1.1 · 6 December 2026 (pre-build review resolutions applied) · Group 1, DatZM029 "Blockchain for Business", University of Latvia
 
 This is the build specification. `CLAUDE.md` holds the standing rules; this file says what to build, in what order, and how we know it works.
 
@@ -42,7 +42,7 @@ The course grades the GitHub history, the diagrams (use case, sequence and class
 - `VehicleHistory` contract with role-based submission of all six record types, on-chain mileage-decrease flag, corrections, odometer replacement, flags and resolutions, organisation registry, pause.
 - Shared package: vehicle ID derivation, canonical JSON hashing, zod schemas for record details, checker rule engine.
 - Content-addressed off-chain store for record details, documents and flag evidence.
-- Consistency checker with rules C1–C3 (§6.3).
+- Consistency checker with rules C1–C4 (§6.3).
 - Web app: vehicle history, submission portal, review queue, document verification, admin page.
 - Seed script with demo organisations and vehicles.
 - Scenario runner covering every scenario in §9.
@@ -100,7 +100,7 @@ The admin can grant itself a submitting role. That is acceptable: any record it 
 | `Service` | Garage | Required | `workItems: {code, description}[]` from a fixed list (oil change, brakes, timing belt, …), optional `note` (max 200 chars) |
 | `Inspection` | Inspector | Required | `result: "pass" \| "fail"`, `defects: string[]` from a fixed list |
 | `Accident` | Insurer | Optional | `severity: "minor" \| "major" \| "total-loss"`, `damageAreas: string[]` from a fixed list |
-| `OwnershipTransfer` | Registry | Optional | `transferDate`, `countryCode` (ISO 3166-1 alpha-2), `isImport: boolean`. Never owner identities. |
+| `OwnershipTransfer` | Registry | Optional | `transferDate`, `countryCode` (ISO 3166-1 alpha-2), `transferKind: "domestic" \| "export" \| "import"`. Never owner identities. |
 | `OdometerReplacement` | Garage | Required (new odometer's reading) | `oldOdometerReading`, `reason` from a fixed list (instrument cluster failure, accident repair, …). Supporting document hash required. |
 
 Free-text fields are short and the UI warns "Do not enter personal data". Fixed code lists live in `packages/shared`.
@@ -119,11 +119,15 @@ struct Record {
     uint64  submittedAt;      // block.timestamp
     uint64  correctsRecordId; // 0 = not a correction; record IDs start at 1
     uint32  mileage;          // km, valid only if hasMileage
-    uint16  odometerEpoch;    // increases by 1 at each odometer replacement
+    uint16  odometerEpoch;    // epoch at submission time (see below)
     RecordType recordType;
     bool    hasMileage;
 }
 ```
+
+`odometerEpoch` is the vehicle's epoch **at submission time**. A correction copies the original's epoch. A backfilled reading from before a replacement that arrives after it carries the newer epoch, so off-chain components never compare on this field. A shared helper in `packages/shared` derives each record's epoch from the event times of the vehicle's replacement records, and the checker and the UI use that derived epoch.
+
+All `*At` fields (`submittedAt`, `raisedAt`, `resolvedAt`, `registeredAt`) record `block.timestamp`. Contract logic uses `block.timestamp` only for rule V2.
 
 Per-vehicle state used by the on-chain mileage rule:
 
@@ -136,6 +140,8 @@ struct VehicleState {
 }
 ```
 
+`VehicleState` follows the latest in-order reading, **including a decrease** (rule M3). After a rollback from 120,000 to 80,000 km the state holds 80,000, so later honest readings are compared with 80,000 and are not flagged again on-chain. The 80,000 record carries the flag.
+
 ### 4.4 Off-chain data and hashing
 
 - Details, documents and flag evidence are stored off-chain in a content-addressed store (§6.2). The chain holds only their hashes.
@@ -145,12 +151,19 @@ struct VehicleState {
 
 ### 4.5 Organisation registry (on-chain)
 
-`registerOrganisation(account, role, name, countryCode)` grants the role and stores `{name, countryCode, role, active, registeredAt}`. The web app reads organisation names and countries from the chain, so the history page never depends on an off-chain mapping. `deactivateOrganisation(account)` revokes the role and sets `active = false`; the organisation's existing records stay unchanged and visible.
+`registerOrganisation(account, role, name, countryCode)` grants the role and stores `{name, countryCode, role, active, registeredAt}`. It reverts if:
+
+- `role` is `DEFAULT_ADMIN_ROLE` or not one of the organisation roles in §3;
+- the account was ever registered before (there is no re-activation; a returning organisation uses a new account);
+- `countryCode` is not exactly two letters A–Z;
+- `name` is shorter than 1 or longer than 64 bytes.
+
+Registering works while the contract is paused. The admin account is not registered in seed data. The web app reads organisation names and countries from the chain, so the history page never depends on an off-chain mapping. `deactivateOrganisation(account)` revokes the role and sets `active = false`; the organisation's existing records stay unchanged and visible.
 
 ### 4.6 Flags
 
 ```solidity
-enum FlagReason { MileageDecrease, ImplausibleRate, PossibleUnitError, Other }
+enum FlagReason { MileageDecrease, ImplausibleRate, PossibleUnitError, SuspiciousReplacement, Other }
 enum Resolution { None, ConfirmedFraud, OdometerReplaced, DataEntryError, UnitError, Dismissed }
 
 struct Flag {
@@ -174,7 +187,7 @@ Each rule needs at least one test whose name includes the rule ID (e.g. `test_AC
 
 - **AC1** Only an account that is registered and active in the organisation registry (§4.5) **and** holds the matching role can submit (table in §3); everyone else reverts. A role granted with OpenZeppelin's `grantRole` alone is not enough.
 - **AC2** Each role may submit only its own record types.
-- **AC3** Only `CHECKER_ROLE` raises flags; only `REVIEWER_ROLE` resolves them.
+- **AC3** Only `CHECKER_ROLE` raises flags; only `REVIEWER_ROLE` resolves them. As in AC1, the caller must also be registered and active in the organisation registry; a role granted with `grantRole` alone is not enough.
 - **AC4** Only the admin registers or deactivates organisations and pauses the contract.
 - **AC5** A deactivated organisation cannot submit, but its past records remain readable and unchanged.
 
@@ -190,13 +203,13 @@ Each rule needs at least one test whose name includes the rule ID (e.g. `test_AC
 - **M1** A record is never rejected because of its mileage value.
 - **M2** If a mileage record's `eventTime ≥ lastEventTime` in the current epoch and its mileage is lower than `lastMileage`, the contract stores it **and** raises a `MileageDecrease` flag with `raisedBy = address(this)`.
 - **M3** `VehicleState` is updated only by mileage records whose `eventTime ≥ lastEventTime`. Backfilled records (earlier `eventTime`) are stored but skip the on-chain check; the checker covers them (C1).
-- **M4** `recordOdometerReplacement` increments `odometerEpoch`, stores the record with `mileage = newOdometerReading`, emits `OdometerReplaced` with both the old and new readings, and resets `VehicleState` to the new reading. Readings in the new epoch are compared only with readings in that epoch.
+- **M4** `recordOdometerReplacement` increments `odometerEpoch`, stores the record with `mileage = newOdometerReading`, emits `OdometerReplaced` with both the old and new readings, and resets `VehicleState` to the new reading (`lastEventTime` becomes the replacement's `eventTime`). Readings in the new epoch are compared only with readings in that epoch. The contract never runs M2 on a replacement itself, because its new reading is expected to be low; the checker covers suspicious replacements (C4).
 
 **Corrections**
 
-- **C-1** A correction references an existing record of the same vehicle and type, and only the original submitter may correct it.
-- **C-2** The original record stays unchanged. Readers treat the latest correction as the effective value.
-- **C-3** If the corrected record is the current `lastMileageRecordId`, `VehicleState.lastMileage` takes the corrected value; otherwise `VehicleState` is unchanged. This keeps a typo from flagging every later reading.
+- **C-1** A correction references an existing record of the same vehicle and type, and only the original submitter may correct it. It must reference the original record, never another correction. Odometer replacements cannot be corrected (V4 keeps them out of `submitRecord`); a wrong replacement is handled by a flag and the reviewer. A deactivated organisation cannot correct its own records (AC5).
+- **C-2** The original record stays unchanged. Readers treat the correction with the highest record ID as the effective value. A correction copies the original's `odometerEpoch`.
+- **C-3** If the corrected record is the current `lastMileageRecordId`, `VehicleState.lastMileage` takes the corrected value (`lastEventTime` and `lastMileageRecordId` are unchanged); otherwise `VehicleState` is unchanged. This keeps a typo from flagging every later reading.
 - **C-4** Corrections skip the on-chain check (M2), because the contract does not keep the state from before the corrected record. The checker evaluates a correction's value against earlier readings (C1, C2).
 
 **Flags**
@@ -204,6 +217,7 @@ Each rule needs at least one test whose name includes the rule ID (e.g. `test_AC
 - **F1** Flags are never deleted. Resolving sets the resolution fields once; resolving again reverts.
 - **F2** `Resolution.None` is not a valid resolution.
 - **F3** The checker cannot raise a second open flag with the same reason on the same record.
+- **F4** `raiseFlag` requires a non-zero `evidenceHash` and an existing record; `resolveFlag` requires a non-zero `noteHash`.
 
 **General**
 
@@ -264,15 +278,18 @@ The deploy script writes the ABI and the deployed address to `packages/shared` s
 - The rule engine lives in `packages/shared` as pure functions: `(vehicleHistory, newRecord, config) → proposedFlags[]`. The baseline reuses the same engine.
 - `services/checker` is a library with `processNewEvents()` plus a CLI loop that polls the chain. The scenario runner calls `processNewEvents()` directly, so tests are deterministic.
 - It keeps a block cursor in `data/checker-state.json`, and checks existing flags before raising (idempotent).
-- It always uses effective values (latest correction) and compares readings within the same odometer epoch, sorted by `eventTime`.
+- It processes events one at a time in chain order, evaluating the history as it stood at that event. The seed script and the scenario runner call `processNewEvents()` after every step.
+- It always uses effective values (the correction with the highest ID) and compares readings within the same derived epoch (§4.3), sorted by `eventTime`.
+- It never raises a reason on a record that already has a flag with that reason, whether open or resolved, and whether raised by the contract or the checker.
 - Thresholds live in `config/checker.json`.
 
 Rules:
 
-- **C1 Out-of-order decrease.** After sorting by `eventTime`, any reading lower than an earlier reading raises `MileageDecrease`, unless the contract already flagged that record (M2). Evidence records whether the two readings came from organisations in different countries (`crossBorder: true`).
-- **Cross-border badge.** A shared helper decides whether a decrease is cross-border from the countries of the two organisations involved, so the UI shows the badge on flags raised on-chain (M2) too, which carry no evidence.
-- **C2 Implausible rate.** Between consecutive readings, more than `maxKmPerDay` (default 1,500) raises `ImplausibleRate` on the later record. Readings on the same day use `maxKmSameDay` (default 1,500).
-- **C3 Possible unit error.** When a record has been flagged by M2, C1 or C2, check whether the reading × 1.609344 (miles to km) would satisfy C1 and C2 against its neighbours. If so, raise `PossibleUnitError` as a hint for the reviewer.
+- **C1 Decrease between consecutive readings.** Compare each mileage reading with the previous mileage reading in `eventTime` order, in the same derived epoch, using effective values. If it is lower, raise `MileageDecrease` on that record only. Do not compare with every earlier reading: after a rollback from 120,000 to 80,000 km, later honest readings of 85,000 and 90,000 are not flagged; the 80,000 record carries the flag. A backfilled higher reading may flag an existing later record; that is intended. Evidence records whether the two readings came from organisations in different countries (`crossBorder: true`).
+- **Cross-border badge.** A shared helper compares the flagged reading with the same previous reading as C1. The decrease is cross-border when the two submitters' countries differ. The UI therefore shows the badge on flags raised on-chain (M2) too, which carry no evidence.
+- **C2 Implausible rate.** Between consecutive readings: if they are less than 86,400 seconds apart, a kilometre difference above `maxKmSameDay` (default 1,500) raises `ImplausibleRate` on the later record; otherwise kilometres per day above `maxKmPerDay` (default 1,500) does.
+- **C3 Possible unit error.** When a record has been flagged by M2, C1 or C2, convert its reading from miles to kilometres (× 1.609344, rounded down) and check whether that value would satisfy C1 and C2 against the previous and next readings in the same epoch. If so, raise `PossibleUnitError` as a hint for the reviewer.
+- **C4 Suspicious odometer replacement.** When a replacement's stated old reading (from the `OdometerReplaced` event) is lower than the previous reading in the old epoch, raise `SuspiciousReplacement` on the replacement record.
 
 ### 6.4 Web app
 
@@ -330,7 +347,7 @@ Stop for the humans only at the three **review gates**. At a gate, summarise wha
 | 1 Foundation | pnpm monorepo, Foundry project, Docker Compose with Anvil, CI, lint and format, `packages/shared` with VIN normalisation, vehicle ID, canonical hashing and detail schemas, PROGRESS.md, ADR-0001 (EVM, network decided later), ADR-0002 (non-upgradeable contract) | `pnpm test` passes; hashing and vehicle ID have unit tests with fixed test vectors; CI green |
 | 2 Contract | `VehicleHistory.sol` with all §5 rules, Foundry tests incl. fuzz, gas report, deploy script, ABI export | Every rule ID has a passing test; coverage ≥ 90% of lines; local deploy works |
 | **Gate A** | **Contract review** | The humans read the contract and its tests against §5 before anything is built on the ABI |
-| 3 Off-chain core | Store module and API routes, checker rules C1–C3 with vitest tests, checker library and loop, `orgs.dev.json`, scenario step definitions, seed script | Seed loads the demo vehicles; checker raises the expected flags on seeded data |
+| 3 Off-chain core | Store module and API routes, checker rules C1–C4 with vitest tests, checker library and loop, `orgs.dev.json`, scenario step definitions, seed script | Seed loads the demo vehicles; checker raises the expected flags on seeded data |
 | 4 Web app | Pages in §6.4 except stretch | A person can search a demo VIN, read its history, submit a record as an organisation, resolve a flag and verify a document |
 | 5 Scenarios | Scenario runner and all §9 scenarios | `pnpm scenarios` passes and writes `docs/scenarios.md` |
 | **Gate B** | **Working prototype review** | The humans run the demo locally and walk through the scenarios |
@@ -344,19 +361,22 @@ Stop for the humans only at the three **review gates**. At a gate, summarise wha
 
 Each runs on a fresh deployment and is also loaded by the seed script as a demo vehicle. "Flag" means the reason expected; "no flag" means none at all on that vehicle.
 
+Each scenario lists every flag it expects as `{record step, reason, raisedBy: contract | checker, resolution?}`, and the runner requires exactly that set of flags for the vehicle.
+
 | ID | Scenario | Steps | Expected |
 | --- | --- | --- | --- |
 | S1 | Clean history | Five years of consistent records from a manufacturer, LV garage, LV inspector, insurer (minor accident) and LV register | No flags; history shows every source |
 | S2 | Rollback in one country | Manufacturer reports 120,000 km; a month later a garage reports 80,000 km | Record stored; `MileageDecrease` raised on-chain (M2) |
-| S3 | Cross-border import rollback | DE manufacturer and DE inspector readings up to 180,000 km; DE register transfer marked as export; LV register import; LV inspector reports 92,000 km | `MileageDecrease` raised on-chain; the UI shows the cross-border badge |
-| S4 | Legitimate odometer replacement | Readings to 150,000 km; garage records replacement (old 150,200, new 0, document attached); later readings of 4,000 and 9,000 km | No decrease flag after the replacement; history shows the epoch marker. Contrast: the same drop without a replacement record (S2) is flagged |
-| S5 | Typo and correction | Garage enters 412,000 instead of 41,200; garage submits a correction with 41,200; reviewer resolves `DataEntryError`; next reading 43,000 km | `ImplausibleRate` on the typo; original still visible as superseded; no flag on the 43,000 reading (C-3) |
-| S6 | Miles entered as km | Inspector reads 52,000 km; a year later a garage enters 34,800 (miles) | `MileageDecrease` plus `PossibleUnitError` hint; reviewer resolves `UnitError` |
+| S3 | Cross-border import rollback | DE manufacturer and DE inspector readings up to 180,000 km; DE register transfer with `transferKind: "export"`; LV register transfer with `transferKind: "import"`; LV inspector reports 92,000 km | `MileageDecrease` raised on-chain; the UI shows the cross-border badge |
+| S4 | Legitimate odometer replacement | Readings to 150,000 km; garage records replacement (old 150,200, new 0, document attached); later readings of 4,000 and 9,000 km | No `MileageDecrease` or `SuspiciousReplacement` flag; later records in epoch 1; `OdometerReplaced` emitted; dates chosen so C2 stays quiet; history shows the epoch marker. Contrast: the same drop without a replacement record (S2) is flagged |
+| S5 | Typo and correction | Garage enters 412,000 instead of 41,200; garage submits a correction with 41,200; reviewer resolves `DataEntryError`; next reading 43,000 km | `ImplausibleRate` on the typo; original still readable and shown as superseded; the correction holds the effective value; no flag on the 43,000 reading (C-3) |
+| S6 | Miles entered as km | Inspector reads 52,000 km; a year later a garage enters 34,800 (miles) | On-chain `MileageDecrease` plus `PossibleUnitError` hint (34,800 × 1.609344 = 56,005); reviewer resolves both as `UnitError` |
 | S7 | Unauthorised submissions | Inspector tries to submit an accident; an unregistered account tries to submit; a deactivated garage tries to submit; the checker tries to resolve a flag | All revert with the right custom error; nothing stored |
 | S8 | Tampering attempt | The admin looks for a way to change a record (no such function exists); grants itself `GARAGE_ROLE` with `grantRole` and submits; then registers its own account as a garage and submits a fake reading | Original unchanged; the `grantRole`-only submission reverts (AC1); the fake record from the registered account is stored with the admin's address and registry entry as submitter, visible in the history |
 | S9 | Altered document | A garage invoice is stored and hashed; a modified copy is uploaded to `/verify` | Original matches; modified copy reported as not matching |
-| S10 | Backfilled history | A record with an earlier `eventTime` than existing records arrives late and is lower than a reading before it | Stored; on-chain check skipped (M3); checker raises `MileageDecrease` (C1) |
+| S10 | Backfilled history | A record with an earlier `eventTime` than existing records arrives late and is lower than a reading before it | Stored; on-chain check skipped (M3), so no contract-raised flag and `VehicleState` unchanged; checker raises `MileageDecrease` (C1) |
 | S11 | Pause | Admin pauses; a garage submits; anyone reads; admin unpauses; the garage submits again | Submission reverts while paused; reads work; succeeds after unpause |
+| S13 | Suspicious replacement | Readings up to 150,000 km; a garage records a replacement stating an old reading of 90,000 and a new reading of 0 | A `SuspiciousReplacement` flag raised by the checker (C4), and nothing else |
 | S12 (stretch) | Paid query | An insurer logs a paid query using four records from three organisations | Credits increase for exactly those organisations; settlement CSV matches |
 
 The same scenarios (except those that depend on contract mechanics, S7 partly and S8) run against the baseline for the comparison. S8's baseline counterpart is the tamper script, which succeeds.
@@ -399,13 +419,13 @@ Fictional organisations only, each on its own Anvil account. Account 0 is the ad
 | 10 | Review Desk | Reviewer | LV |
 | 11 | Leasing Delta (stretch) | Payer | LV |
 
-Demo vehicles: one per scenario S1–S6, S8–S10, with synthetic VINs that pass the format check (generate them; never use a real VIN). Store each VIN with a one-line description in `config/demo-vehicles.json` for the home page.
+Demo vehicles: one per scenario S1–S6, S8–S10, S13, with synthetic VINs that pass the format check (generate them; never use a real VIN). Store each VIN with a one-line description in `config/demo-vehicles.json` for the home page.
 
 ## 12. Quality bar
 
 Coding practices are in CLAUDE.md under "Coding standards". The measurable targets are:
 
-- Contract line coverage of at least 90%, with fuzz tests for rules M2–M4 and AC1–AC2.
+- Contract line coverage of at least 90%, with fuzz tests for rules M2–M4 and AC1–AC2. Each fuzz test runs 1,000 times.
 - No `any` in `packages/shared`; zod validation at every boundary.
 - Slither run, if it installs cleanly, with findings fixed or explained in an ADR.
 - Web pages use semantic HTML and labelled form fields, and flags carry text as well as colour.
@@ -419,7 +439,11 @@ Do not decide these; list them in PROGRESS.md and ask when they block work.
 3. Who holds the consortium ID key in a real deployment.
 4. Whether the course expects the stack document in a particular format.
 
-## 14. Glossary
+## 14. Deadline fallback
+
+If Gate A slips past Tuesday 8 December 2026, cut the Phase 6 baseline to scenarios S1–S6 plus the tamper demo, and tell the humans.
+
+## 15. Glossary
 
 - **Record:** one event in a vehicle's life, signed by the organisation that reported it.
 - **Flag:** a warning attached to a record by a rule. It does not change or hide the record.

@@ -1,0 +1,8 @@
+services:
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.10.1
+    entrypoint: ["anvil"]
+    # Default mnemonic, so the 20 dev accounts and their keys are deterministic.
+    command: ["--host", "0.0.0.0", "--accounts", "20", "--chain-id", "31337"]
+    ports:
+      - "8545:8545"
