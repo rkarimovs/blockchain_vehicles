@@ -1,6 +1,7 @@
 // Server-side access to the VehicleHistory deployment and the content store.
 import "server-only";
 import {
+  connectChain,
   createLedgerReader,
   openContentStore,
   vehicleHistoryDeployment,
@@ -8,14 +9,7 @@ import {
   type ContentStore,
   type LedgerReader,
 } from "@vlh/shared";
-import {
-  createPublicClient,
-  defineChain,
-  http,
-  type Address,
-  type Hex,
-  type PublicClient,
-} from "viem";
+import type { Address, Hex, PublicClient } from "viem";
 import {
   chainSettings,
   consortiumIdKey,
@@ -33,15 +27,9 @@ export interface Ledger {
 
 /** Connects to the configured chain's deployment. */
 export function connectLedger(): Ledger {
-  const { rpcUrl, chainId } = chainSettings();
-  const chain = defineChain({
-    id: chainId,
-    name: `chain ${chainId}`,
-    nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-    rpcUrls: { default: { http: [rpcUrl] } },
-  });
-  const publicClient = createPublicClient({ chain, transport: http(rpcUrl) });
-  const deployment = vehicleHistoryDeployment(chainId);
+  const settings = chainSettings();
+  const { publicClient } = connectChain(settings);
+  const deployment = vehicleHistoryDeployment(settings.chainId);
   const reader = createLedgerReader(
     publicClient,
     deployment.vehicleHistory,

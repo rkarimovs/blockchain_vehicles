@@ -1,7 +1,7 @@
-// Connects scripts to the local Anvil chain: one public client plus a wallet per dev account.
-import { devAccount, type SigningWallet } from "@vlh/shared";
-import { createPublicClient, createWalletClient, http, type PublicClient } from "viem";
-import { foundry } from "viem/chains";
+// Connects scripts to a local chain (Anvil, or the local Besu network): one public client plus a
+// wallet per dev account.
+import { connectChain, devAccount, type SigningWallet } from "@vlh/shared";
+import { createWalletClient, type PublicClient } from "viem";
 import type { ChainConfig } from "./config.ts";
 
 /** A connection to the local chain. */
@@ -14,8 +14,7 @@ export interface LocalChain {
 
 /** Connects and checks that the node reports the configured chain ID. */
 export async function connectLocalChain(config: ChainConfig): Promise<LocalChain> {
-  const transport = http(config.rpcUrl);
-  const publicClient = createPublicClient({ chain: foundry, transport });
+  const { chain, transport, publicClient } = connectChain(config);
   const reportedChainId = await publicClient.getChainId();
   if (reportedChainId !== config.chainId) {
     throw new Error(`RPC reports chain ${reportedChainId}, but CHAIN_ID is ${config.chainId}.`);
@@ -24,6 +23,6 @@ export async function connectLocalChain(config: ChainConfig): Promise<LocalChain
     chainId: config.chainId,
     publicClient,
     walletFor: (index) =>
-      createWalletClient({ account: devAccount(index, config), chain: foundry, transport }),
+      createWalletClient({ account: devAccount(index, config), chain, transport }),
   };
 }
