@@ -1,14 +1,16 @@
 // Runs the comparison (SPEC.md §10) and writes docs/comparison.md: scenarios on both systems,
 // write latency, gas, storage, code size and the tamper test. Uses fresh deployments and throwaway
 // baselines; the demo deployment is not touched. Exits non-zero if a scenario fails.
-// Usage: pnpm compare (needs Anvil, Foundry and pnpm contracts:build)
+// Writes docs/comparison.md on Anvil and docs/comparison-besu.md on the local Besu network.
+// Usage: pnpm compare (needs a local chain, Foundry and pnpm contracts:build)
 import { openContentStore } from "@vlh/shared";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { connectLocalChain } from "./chain.ts";
 import { measureCodeSize } from "./compare/codeSize.ts";
 import { measureFlagGas } from "./compare/flagGas.ts";
+import { ledgerNetwork } from "./compare/network.ts";
 import { comparisonReport, type ScenarioComparison } from "./compare/report.ts";
 import { readOnChainSizes } from "./compare/storageLayout.ts";
 import { LOAD_SIZE, runWriteLoad, type ReceiptSink } from "./compare/writeLoad.ts";
@@ -30,9 +32,8 @@ import {
 import { ALL_SCENARIOS } from "./scenarios/index.ts";
 import { runTamperDemonstrations } from "./tamper-baseline.ts";
 
-const REPORT_PATH = join(REPOSITORY_ROOT, "docs/comparison.md");
-
 const chainConfig = readChainConfig();
+const network = ledgerNetwork(chainConfig.chainId);
 const shared: SharedSetup = {
   chain: await connectLocalChain(chainConfig),
   organisations: readDevOrganisations(),
@@ -111,10 +112,11 @@ try {
   const tamper = await runTamperDemonstrations();
   const cpu = cpus()[0]?.model ?? "unknown CPU";
   writeFileSync(
-    REPORT_PATH,
+    network.reportPath,
     comparisonReport({
       generatedAt: new Date().toISOString().slice(0, 10),
-      environment: `Node ${process.version} on ${process.platform}/${process.arch} (${cpu}), Anvil with instant mining, chain ${chainConfig.chainId}.`,
+      environment: `Node ${process.version} on ${process.platform}/${process.arch} (${cpu}); ledger on ${network.description}, chain ${chainConfig.chainId}.`,
+      network,
       scenarios,
       ledgerLoad: ledger,
       baselineLoad: baseline.load,
@@ -126,7 +128,9 @@ try {
     }),
   );
   const failed = scenarios.filter((s) => s.ledger === "fail" || s.baseline === "fail");
-  console.log(`Wrote docs/comparison.md: ${failed.length} scenario failure(s).`);
+  console.log(
+    `Wrote ${relative(REPOSITORY_ROOT, network.reportPath)}: ${failed.length} scenario failure(s).`,
+  );
   if (failed.length > 0) process.exitCode = 1;
 } finally {
   rmSync(directory, { recursive: true, force: true });
