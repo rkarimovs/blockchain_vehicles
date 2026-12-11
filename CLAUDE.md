@@ -82,13 +82,15 @@ docs/               architecture.md, adr/, scenarios.md, comparison.md, stack.md
 
 Phase 1 creates these. Update this section whenever a command changes.
 
-Commands marked (later) do not exist yet.
+Commands marked (later) do not exist yet. To run a command on the Besu network instead of Anvil, set `RPC_URL=http://127.0.0.1:8546 CHAIN_ID=1337` (in `.env` or before the command).
 
 ```
 git submodule update --init         # contracts/lib (forge-std, OpenZeppelin)
 pnpm install
 cp .env.example .env                # local defaults
 docker compose up -d anvil          # local chain, 20 accounts
+docker compose --profile besu up -d # optional: four local Besu validators, RPC on 127.0.0.1:8546-8549 (ADR-0008)
+pnpm besu:status                    # do the running Besu validators agree? (height, peers, block hash, state root)
 pnpm contracts:build                # forge build
 pnpm contracts:test                 # forge test (incl. fuzz)
 pnpm contracts:deploy:local         # deploy + write ABI and addresses to packages/shared
@@ -100,8 +102,8 @@ pnpm checker                        # run the consistency checker loop
 pnpm web                            # Next.js dev server on http://localhost:3000 (needs a seeded deploy)
 pnpm baseline                       # shared-database service on 127.0.0.1:4000 (first start writes data/baseline-keys.json)
 pnpm scenarios                      # run all scenarios on fresh deployments, write docs/scenarios.md
-pnpm tamper                         # operator tampering demo on the baseline and the ledger (needs Anvil)
-pnpm compare                        # ledger vs database, write docs/comparison.md (needs Anvil and forge)
+pnpm tamper                         # operator tampering demo on the baseline and the ledger (ledger half needs Anvil)
+pnpm compare                        # ledger vs database: docs/comparison.md on Anvil, docs/comparison-besu.md on Besu (needs forge)
 pnpm test && pnpm lint && pnpm typecheck    # unit tests need pnpm contracts:build first
 pnpm test:integration               # needs Anvil running
 ```
@@ -116,7 +118,7 @@ pnpm test:integration               # needs Anvil running
 - **Ask first** before you:
   - add a dependency not listed above;
   - change the data model, a contract function's meaning or a record type;
-  - choose or deploy to any network other than local Anvil;
+  - choose or deploy to any network other than local Anvil or the local Besu network (ADR-0008);
   - touch anything involving real private keys.
 - **Tests.** Write contract tests with the contract code. Every rule in SPEC.md §5 needs at least one test that names the rule ID. Use Foundry fuzz tests for the mileage rules and access control. Use vitest for checker rules, hashing and schemas.
 - **Commits.** Small commits with conventional messages (`feat(contracts): …`, `test(checker): …`). The course grades the GitHub history, so keep commits meaningful.
@@ -169,7 +171,7 @@ Five students must present and defend every part of this code, so it has to be s
 - **Secrets.**
   - Read secrets only from environment variables, in server-only modules (`import "server-only"` in Next.js).
   - Never put a secret in a `NEXT_PUBLIC_*` variable, the client bundle, a log, an error message or git. Commit only `.env.example`.
-- **Dev keys.** Load Anvil's dev keys only when `NETWORK_MODE=local` and the chain ID is 31337. On any other network the signing routes refuse to run and the "act as" switcher is hidden.
+- **Dev keys.** Load Anvil's dev keys only when `NETWORK_MODE=local` and the chain is a local one: 31337 (Anvil) or 1337 (the local Besu network, ADR-0008). On any other network the signing routes refuse to run and the "act as" switcher is hidden.
 - **SQL.** Prepared statements with parameters only. Never build SQL by string concatenation.
 - **File store.**
   - Check that a hash matches `^0x[0-9a-f]{64}$` before turning it into a path, and never use any other user input in a path.
