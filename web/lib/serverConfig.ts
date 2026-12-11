@@ -3,7 +3,7 @@ import "server-only";
 import {
   demoVehiclesSchema,
   devOrganisationsSchema,
-  LOCAL_CHAIN_ID,
+  isLocalNetwork,
   loadJsonConfig,
   type DevOrganisations,
 } from "@vlh/shared";
@@ -37,10 +37,9 @@ export function chainSettings(): { rpcUrl: string; chainId: number; networkMode:
   return { rpcUrl: RPC_URL, chainId: CHAIN_ID, networkMode: NETWORK_MODE };
 }
 
-/** True only on the local Anvil chain, where the server may sign with dev keys (CLAUDE.md). */
+/** True only on a local chain (Anvil or local Besu), where the server may sign with dev keys. */
 export function isLocalMode(): boolean {
-  const { networkMode, chainId } = chainSettings();
-  return networkMode === "local" && chainId === LOCAL_CHAIN_ID;
+  return isLocalNetwork(chainSettings());
 }
 
 /** The secret key for vehicle IDs (SPEC.md §4.1). */
