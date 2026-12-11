@@ -33,4 +33,6 @@ export const s08TamperingAttempt: Scenario = {
     { kind: "expectRecordCount", count: 2 },
   ],
   expectedFlags: [],
+  baselineSkip:
+    "Tests contract mechanics (grantRole versus registration). The baseline's counterpart is the tamper script: an operator edits rows directly.",
 };

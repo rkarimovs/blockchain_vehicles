@@ -10,6 +10,7 @@ import {
   roleId,
 } from "../src/contract.ts";
 import { simulateRevert, submitRecordCall } from "../src/ledgerWriter.ts";
+import { MAX_FUTURE_EVENT_SECONDS, MAX_NAME_BYTES } from "../src/limits.ts";
 import { vehicleHistoryAbi } from "../src/deployment.ts";
 import { devAccount } from "../src/devAccounts.ts";
 
@@ -89,5 +90,17 @@ describe("contract mirrors against a deployed contract", () => {
     const outcome = simulateRevert(publicClient, submitterFor(index), contractAddress, call);
     if (MILEAGE_REQUIRED[recordType]) await expect(outcome).resolves.toBe("MileageRequired");
     else await expect(outcome).rejects.toThrow("would succeed");
+  });
+
+  it.each([
+    ["MAX_FUTURE_EVENT_SECONDS", MAX_FUTURE_EVENT_SECONDS],
+    ["MAX_NAME_BYTES", MAX_NAME_BYTES],
+  ] as const)("%s matches the contract constant", async (name, value) => {
+    const onChain = await publicClient.readContract({
+      address: contractAddress,
+      abi: vehicleHistoryAbi,
+      functionName: name,
+    });
+    expect(Number(onChain)).toBe(value);
   });
 });

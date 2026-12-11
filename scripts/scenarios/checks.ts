@@ -1,16 +1,14 @@
-// Check steps: read the ledger and throw if it does not match what the scenario states.
-import { deriveReadings, hashDocument, vehicleHistoryAbi, type LedgerReader } from "@vlh/shared";
-import type { Address, Hex, PublicClient } from "viem";
-import type { ActorKey, CheckStep } from "./types.ts";
+// Check steps: read the system under test and throw if it does not match what the scenario states.
+import { deriveReadings, hashDocument } from "@vlh/shared";
+import type { Hex } from "viem";
+import type { ScenarioBackend } from "./backend.ts";
+import type { CheckStep } from "./types.ts";
 
-/** What a check needs: the ledger, the vehicle, and how to resolve labels and actors. */
+/** What a check needs: the backend, the vehicle, and how to resolve record labels. */
 export interface CheckContext {
-  publicClient: PublicClient;
-  contractAddress: Address;
-  reader: LedgerReader;
+  backend: ScenarioBackend;
   vehicleId: Hex;
   recordIdOf(label: string): number;
-  addressOf(actor: ActorKey): Address;
 }
 
 function expectEqual(what: string, actual: unknown, expected: unknown): void {
@@ -20,23 +18,22 @@ function expectEqual(what: string, actual: unknown, expected: unknown): void {
 
 /** Runs one check step and describes what it confirmed. */
 export async function runCheck(step: CheckStep, context: CheckContext): Promise<string> {
-  const { publicClient, contractAddress, reader } = context;
-  const contract = { address: contractAddress, abi: vehicleHistoryAbi } as const;
+  const { backend } = context;
   switch (step.kind) {
     case "read": {
-      const record = await reader.readRecord(context.recordIdOf(step.record));
+      const record = await backend.readRecord(context.recordIdOf(step.record));
       return `anyone can read "${step.record}" (record ${record.recordId})`;
     }
     case "verifyDocument": {
-      const record = await reader.readRecord(context.recordIdOf(step.record));
+      const record = await backend.readRecord(context.recordIdOf(step.record));
       const matches = record.documentHash === hashDocument(new TextEncoder().encode(step.content));
       expectEqual("Document match", matches, step.expectMatch);
       return `the ${matches ? "original" : "altered"} document ${matches ? "matches" : "does not match"} "${step.record}"`;
     }
     case "expectRecord": {
       const recordId = context.recordIdOf(step.record);
-      const record = await reader.readRecord(recordId);
-      const history = await reader.readVehicleHistory(context.vehicleId);
+      const record = await backend.readRecord(recordId);
+      const history = await backend.readHistory(context.vehicleId);
       const reading = deriveReadings(history).find(
         (candidate) => candidate.recordId === recordId || candidate.originalRecordId === recordId,
       );
@@ -45,7 +42,7 @@ export async function runCheck(step: CheckStep, context: CheckContext): Promise<
         expectEqual(
           "Submitter",
           record.submitter.toLowerCase(),
-          context.addressOf(step.submitter).toLowerCase(),
+          backend.addressOf(step.submitter).toLowerCase(),
         );
         confirmed.push(`submitted by ${step.submitter}`);
       }
@@ -66,27 +63,19 @@ export async function runCheck(step: CheckStep, context: CheckContext): Promise<
       return `"${step.record}": ${confirmed.join(", ")}`;
     }
     case "expectRecordCount": {
-      const recordIds = await publicClient.readContract({
-        ...contract,
-        functionName: "getVehicleRecordIds",
-        args: [context.vehicleId],
-      });
-      expectEqual("Record count", recordIds.length, step.count);
+      const { records } = await backend.readHistory(context.vehicleId);
+      expectEqual("Record count", records.length, step.count);
       return `the vehicle has exactly ${step.count} records`;
     }
     case "expectVehicleState": {
-      const state = await publicClient.readContract({
-        ...contract,
-        functionName: "getVehicleState",
-        args: [context.vehicleId],
-      });
+      const state = await backend.vehicleState(context.vehicleId);
       expectEqual(
         "lastMileageRecordId",
-        Number(state.lastMileageRecordId),
+        state.lastMileageRecordId,
         context.recordIdOf(step.lastMileageRecord),
       );
       expectEqual("lastMileage", state.lastMileage, step.lastMileage);
-      return `on-chain state still points at "${step.lastMileageRecord}" (${step.lastMileage.toLocaleString("en-GB")} km)`;
+      return `the stored vehicle state still points at "${step.lastMileageRecord}" (${step.lastMileage.toLocaleString("en-GB")} km)`;
     }
   }
 }

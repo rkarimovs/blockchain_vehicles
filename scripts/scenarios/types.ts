@@ -50,11 +50,13 @@ export interface ResolveStep {
   note: string;
 }
 
-/** An attempt that must revert with the named custom error, storing nothing. */
+/** An attempt that must be refused with the named custom error, storing nothing. */
 export interface ExpectRevertStep {
   kind: "expectRevert";
   attempt: SubmitStep | ResolveStep;
   error: string;
+  /** Error the baseline answers with when it differs from the contract's (documented deviation). */
+  baselineError?: string;
 }
 
 /** Admin actions. */
@@ -71,7 +73,7 @@ export type AdminStep =
       countryCode: string;
     };
 
-/** Checks that do not change state; each throws if the ledger does not match. */
+/** Checks that do not change state; each throws if the system does not match. */
 export type CheckStep =
   | { kind: "read"; record: string }
   | { kind: "verifyDocument"; record: string; content: string; expectMatch: boolean }
@@ -116,4 +118,6 @@ export interface Scenario {
   steps: Step[];
   /** Every flag the vehicle must end up with; no other flag may exist. */
   expectedFlags: ExpectedFlag[];
+  /** Why the scenario does not run on the baseline, when it only tests contract mechanics. */
+  baselineSkip?: string;
 }

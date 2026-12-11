@@ -12,7 +12,8 @@ Last updated: 6 December 2026.
 | 3 Off-chain  | Done, branch `phase-3-offchain` (pushed, no PR yet)   |
 | 4 Web        | Done, branch `phase-4-web` (pushed, no PR yet)        |
 | 5 Scenarios  | Done, branch `phase-5-scenarios` (pushed, no PR yet)  |
-| Gate B       | Waiting for the humans' working-prototype review      |
+| Gate B       | Confirmed 6 December 2026                             |
+| 6 Baseline   | Done, branch `phase-6-baseline` (pushed, no PR yet)   |
 
 ## Done
 
@@ -33,16 +34,20 @@ Last updated: 6 December 2026.
 - Phase 4, `web`: pages `/` (VIN search, demo list in local mode), `/vehicle/[vin]` (timeline in event-time order, reporting organisation, epoch markers, corrections linked and originals marked superseded, flags with status, reason, resolution and cross-border badge, ledger details panel, document links), `/submit` (act-as selector, one form per allowed record type, optional upload, result with any contract flag), `/review` (open flags with the compared readings and checker evidence; resolve with a resolution and a note), `/verify` (hash an uploaded copy and compare with a record), `/admin` (organisations from the chain, register, deactivate, pause, unpause). Forms post to API routes that sign with dev keys only in local mode, check the request origin, and redirect back with a plain message. 31 web tests; `next build` runs in CI.
 - Phase 4, `packages/shared`: contract call building and sending moved here from the scenario executor (`ledgerWriter.ts`), so the web routes and scenarios encode records the same way; reader gained deployment-wide reads (organisations, all flags, single record, transactions, pause state); `MILEAGE_REQUIRED` mirror of rule V3 with an on-chain test.
 - Phase 5, `pnpm scenarios`: runs S1–S11 and S13 each on a fresh `VehicleHistory` deployment with the demo organisations and the checker after every step; checks reverts, document matches, epochs, effective values, submitters, record counts and on-chain state where SPEC.md §9 names them, and the exact flag set; writes `docs/scenarios.md`. 12 of 12 pass. CI runs it. The demo deployment is not touched.
+- Phase 6, `services/baseline`: Fastify and SQLite service with the same entities and rules as the contract (access control by per-organisation API keys stored as SHA-256 hashes and compared with `timingSafeEqual`; V1–V4, M1–M4, C-1 to C-3, F1–F4, pause), the shared checker rules run synchronously inside each write, and an `audit_log` table. Errors use the contract's error names. 26 tests (service rules, API keys, HTTP). `pnpm baseline` starts it on 127.0.0.1:4000 and writes the demo API keys to `data/baseline-keys.json` (mode 0600, git-ignored).
+- Phase 6, scenarios on both systems: the executor runs steps against a `ScenarioBackend` (ledger or baseline HTTP client). All scenarios except S8 pass on the baseline; S8 (contract mechanics) is skipped and its counterpart is the tamper demo.
+- Phase 6, `pnpm tamper` (`scripts/tamper-baseline.ts`): an operator rewrites a rolled-back reading and hides its flag. Baseline: SQL `UPDATE`/`DELETE` including the audit log; no trace remains. Ledger: impossible through the contract; rewriting the single Anvil node's storage with `anvil_setStorageAt` changes what reads return, but the submitting transaction's input and the `FlagRaised` log still contradict it.
+- Phase 6, `pnpm compare`: writes `docs/comparison.md` with scenario results on both systems, write latency (mean, p95; 100 writes per record type), gas per record type and per flag operation, storage per record (on-chain sizes from the forge storage layout, measured SQLite growth, log and store bytes), lines of code, setup steps, the tamper outcome and a draft trust and governance table. CI runs it.
 - Docker Compose `anvil` service, `.env.example`, GitHub Actions CI (format, lint, typecheck, contract build and tests, unit tests, Anvil deploy, integration tests, audit).
 
 ## In progress
 
-- Nothing; stopped at Gate B.
+- Phase 7: documentation.
 
 ## Next
 
-- Gate B: the humans run the demo locally and walk through the scenarios.
-- Then Phase 6: baseline service, tamper script, comparison runner.
+- Phase 7: `docs/architecture.md`, `docs/stack.md`, `docs/demo.md`, diagrams, README; then Gate C.
+- The humans review the draft trust and governance table in `docs/comparison.md` (it lives in `scripts/compare/qualitative.ts`).
 
 ## Open questions for the humans (SPEC.md §13)
 
@@ -79,6 +84,12 @@ Last updated: 6 December 2026.
 - Web forms post to API route handlers that redirect back (no client-side JavaScript, no Server Actions), following SPEC.md §6.4's "API routes sign transactions".
 - Event times in the portal are entered as date and time in UTC.
 - `web/AGENTS.md`, which `next dev` writes on every start, is git-ignored rather than committed.
+- Baseline: an unregistered account has no API key, so the baseline answers `Unauthenticated` where the contract says `NotRegisteredOrganisation` (S7 records this as `baselineError`).
+- Baseline: `MileageWithoutHasMileage` cannot occur, because the REST body carries `mileage: null` instead of a separate `hasMileage` flag.
+- Baseline: system flags from the decrease rule are stored with `raisedBy` = the zero address and marked `raised_by_system`; the shared domain type reports them as `raisedByContract` so scenarios compare flag sets the same way on both systems.
+- Baseline accounts are stored in checksummed form so lookups do not depend on letter case.
+- Comparison latency: the baseline's time includes the synchronous checker; the ledger's time is transaction to receipt on an instant-mining Anvil node, without the checker. The report says so.
+- The tamper script also demonstrates the ledger side (storage rewrite on the single local node), so the comparison shows what is and is not detectable on each system.
 - Correction tests are named `test_C_1_…` because Solidity names cannot contain the hyphen in "C-1", and `C1` is the checker rule.
 
 ## Exceptions to the coding standards

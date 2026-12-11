@@ -15,6 +15,7 @@ import {
 } from "./config.ts";
 import {
   registerDemoOrganisations,
+  ledgerContext,
   runAndCheck,
   type DeploymentSetup,
 } from "./scenarios/environment.ts";
@@ -50,7 +51,7 @@ let failures = 0;
 for (const scenarioId of demoScenarioIds()) {
   const scenario = ALL_SCENARIOS.find((candidate) => candidate.id === scenarioId);
   if (scenario === undefined) throw new Error(`No scenario defined for ${scenarioId}.`);
-  const result = await runAndCheck(scenario, setup);
+  const result = await runAndCheck(scenario, ledgerContext(setup));
   if (result.problems.length > 0) failures += 1;
   const status = result.problems.length === 0 ? "ok  " : "FAIL";
   console.log(
