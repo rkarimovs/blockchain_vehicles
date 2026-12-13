@@ -9,3 +9,7 @@ next-env.d.ts
 
 # Written by `next dev` (Next.js agent notes); generated, not project documentation.
 web/AGENTS.md
+
+# Editor and operating system files
+.DS_Store
+.vscode/
