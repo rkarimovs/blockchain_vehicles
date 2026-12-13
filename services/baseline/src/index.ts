@@ -1,8 +1,9 @@
-// Public interface of the baseline service, used by the CLI and the comparison runner.
+// Public interface of the baseline service, used by the CLI, the comparison runner and the seed.
 export { createBaselineService, SYSTEM_ACCOUNT, type BaselineService } from "./service.ts";
 export { createRepository, openDatabase } from "./repository.ts";
 export { buildBaselineServer } from "./server.ts";
 export { bootstrapBaseline } from "./bootstrap.ts";
+export { readBaselineCliConfig, type BaselineCliConfig } from "./config.ts";
 export {
   BaselineRequestError,
   createBaselineClient,
