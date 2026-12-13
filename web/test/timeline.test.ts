@@ -62,4 +62,23 @@ describe("buildTimeline", () => {
     );
     expect(timeline[1]?.flags[0]?.crossBorder).toBe(false);
   });
+
+  it("names the registered organisation that resolved a flag, and none while it is open", () => {
+    const timeline = buildTimeline(
+      history(
+        [record(1, 0)],
+        [
+          decreaseFlag(1, 1, {
+            resolution: "UnitError",
+            resolvedBy: MANUFACTURER_DE,
+            resolvedAt: 1_600_000_100,
+          }),
+          decreaseFlag(2, 1),
+        ],
+      ),
+    );
+    const [resolved, open] = timeline[0]?.flags ?? [];
+    expect(resolved?.resolver?.name).toBe("Org DE");
+    expect(open?.resolver).toBeUndefined();
+  });
 });
