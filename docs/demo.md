@@ -68,11 +68,11 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
    - mileage `60000`
    - tick one work item, for example the oil change
 
-   Submit. The result shows a **Mileage decrease** flag, raised by the contract, with the **Cross-border** badge (German manufacturer, Latvian garage), and an **Open flag … in review** button.
+   Submit. The result shows a **Mileage decrease** flag, raised by the contract, with the **Cross-border** badge (German manufacturer, Latvian garage), and an **Open flag …** button that opens the flag on the vehicle page.
 
 3. Open the vehicle (search for the VIN). The service record shows that flag. Within a few seconds the checker adds **Possible unit error (miles entered as km)**: 60,000 miles is about 96,560 km, which would fit the earlier reading. Its **Evidence** link opens the checker's reasoning. Reload if it has not appeared yet.
-4. Log out, log in as **Review Desk**, and the **Review flags** page opens. Both flags are listed with the flagged record and the previous reading. Resolve each one: choose **Unit error**, add a short note, and press **Resolve flag**.
-5. Back on the vehicle page, both flags show **Resolved: Unit error**, with the time and a link to the reviewer's note. Nothing was deleted.
+4. Log out, log in as **Review Desk**, and the **Review flags** page opens. Both flags are listed with the flagged record and the previous reading. Resolve each one: choose **Unit error**, add a short note, and press **Resolve flag**. The message shows the flag with its decision, who resolved it (Review Desk and its account), and the vehicle ID, which links to the vehicle page. Say: the ledger stores only that keyed hash, never the VIN.
+5. Back on the vehicle page, both flags show **Resolved: Unit error**, with the time, the organisation and account that resolved them, and a link to the reviewer's note. Nothing was deleted.
 
 ## 6. Documents off-chain, hashes on-chain (7:00–8:00)
 
@@ -83,7 +83,7 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 
 ## 7. Governance and limits (8:00–9:00)
 
-- Log in as **Consortium admin**; the **Admin** page opens: register, deactivate, pause.
+- Log in as **Consortium admin**; the **Admin** page opens (only the admin sees it): register, deactivate, pause. Pausing is the emergency stop for an incident such as a leaked key.
   - Pause. Log in as any organisation and try a submission: it is refused with a plain message, but reads still work.
   - Log back in as the admin and unpause.
 - **ZZZDEM00S80000008** (S8): the admin registered itself as a garage and submitted a record. It shows the admin's own address and name, so the record is attributable. No function can edit or delete a record (rule G3).

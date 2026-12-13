@@ -125,6 +125,7 @@ sequenceDiagram
   participant Store as Store
   participant Route as /api/flags/resolve
   participant Contract as VehicleHistory
+  Web->>Web: Check the login is the review desk (ADR-0009)
   Web->>Contract: Read open flags and the affected histories
   Web->>Store: Read checker evidence by hash
   Web-->>Desk: Flag with the compared readings and the evidence
@@ -132,14 +133,15 @@ sequenceDiagram
   Route->>Store: putJson(note)
   Route->>Contract: resolveFlag(flagId, resolution, noteHash) signed with the reviewer's key
   Contract-->>Route: FlagResolved
-  Route-->>Web: Redirect with result message
+  Route-->>Web: Redirect with the resolved flag's ID
+  Web-->>Desk: The flag, who resolved it and a link to the vehicle by ID
 ```
 
-A resolved flag stays attached to its record with the resolution, the reviewer and the time (rule F1). The vehicle page shows open and resolved flags, and marks a decrease that crosses a border with a badge.
+A resolved flag stays attached to its record with the resolution, the reviewer and the time (rule F1). The vehicle page shows open and resolved flags, names the organisation and account that resolved each one, and marks a decrease that crosses a border with a badge.
 
 ## 6. Signing, keys and secrets
 
-**Local signing (prototype only).** In local mode (`NETWORK_MODE=local` on a local chain: 31337 for Anvil, 1337 for the local Besu network) the API routes sign transactions with the logged-in account's Anvil dev key. The keys are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`); `config/orgs.dev.json` holds only account indices, names and roles. Users log in at `/login` as the admin or a demo organisation with one shared demo password; a signed, `HttpOnly` session cookie names the account, and each route checks it before signing ([ADR-0009](adr/0009-demo-login.md)). Login exists only in this mode. **In a real deployment each organisation signs with its own wallet or HSM, and the web app never holds anyone's key.** On any other network the signing routes refuse to run and login is not offered.
+**Local signing (prototype only).** In local mode (`NETWORK_MODE=local` on a local chain: 31337 for Anvil, 1337 for the local Besu network) the API routes sign transactions with the logged-in account's Anvil dev key. The keys are derived from Anvil's public default mnemonic (`packages/shared/src/devAccounts.ts`); `config/orgs.dev.json` holds only account indices, names and roles. Users log in at `/login` as the admin or a demo organisation with one shared demo password; a signed, `HttpOnly` session cookie names the account, and each route checks it before signing ([ADR-0009](adr/0009-demo-login.md)). `/review` is only for the review desk and `/admin` only for the admin. Login exists only in this mode. Links from flags open the vehicle page by vehicle ID, because the server never stores a VIN to link with. **In a real deployment each organisation signs with its own wallet or HSM, and the web app never holds anyone's key.** On any other network the signing routes refuse to run and login is not offered.
 
 | Secret                            | Where it is read                                                                              | Rule                                                                                                                                                                                        |
 | --------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
