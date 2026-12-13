@@ -34,7 +34,8 @@ Contract -->> Route : event FlagResolved(flagId, reviewer, resolution, noteHash)
 deactivate Contract
 Route --> Page : redirect with resolved=N
 Page -> Reader : readAllFlags(), readRecord, readVehicleHistory
-Page --> Desk : the resolved flag with its decision, who resolved it\n(organisation and account) and a link to the vehicle by ID;\nthe queue without it
+Page -> Store : getJson(noteHash), parsed with resolutionNoteSchema
+Page --> Desk : the resolved flag with its decision, who resolved it\n(organisation and account), the note in a pop-up\nand a link to the vehicle by ID;\nthe queue without it
 
 note over Contract
   The flag stays attached to its record (F1);

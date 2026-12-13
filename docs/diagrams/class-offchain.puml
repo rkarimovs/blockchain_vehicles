@@ -86,6 +86,10 @@ package "packages/shared" {
     evidence : FlagEvidence
   }
 
+  class ResolutionNote <<type>> {
+    note : string
+  }
+
   class identity <<module>> {
     normaliseVin(rawVin) : string
     vehicleIdFromVin(rawVin, consortiumIdKey) : Hex
@@ -153,6 +157,7 @@ Checker ..> ContentStore : stores evidence
 BaselineService ..> checkerRules : runs in each write
 BaselineService ..> ContentStore : stores evidence
 BaselineService --> Repository
+LedgerFlag ..> ResolutionNote : resolutionNoteHash
 ScenarioBackend <|.. LedgerBackend
 ScenarioBackend <|.. BaselineBackend
 LedgerBackend ..> ledgerWriter : uses

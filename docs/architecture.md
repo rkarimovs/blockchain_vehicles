@@ -20,8 +20,8 @@ flowchart LR
   end
 
   subgraph Web["web (Next.js)"]
-    Pages["Pages<br/>/vehicle, /submit, /review,<br/>/verify, /admin"]
-    Routes["API routes<br/>/api/records, /api/flags/resolve,<br/>/api/admin, /api/verify, /api/store"]
+    Pages["Pages<br/>/vehicle, /submit, /review,<br/>/verify, /admin, /login"]
+    Routes["API routes<br/>/api/records, /api/flags/resolve,<br/>/api/admin, /api/verify, /api/store,<br/>/api/login, /api/logout"]
   end
 
   subgraph Shared["packages/shared"]
@@ -63,8 +63,8 @@ flowchart LR
 | Contract       | `contracts/src/VehicleHistory.sol`, `IVehicleHistory.sol` | Registry of organisations and roles, record storage, corrections, odometer replacements, the on-chain decrease flag (M2), flags and resolutions, pause. Not upgradeable, holds no funds (ADR-0002).                                                                                                                                                |
 | Shared library | `packages/shared`                                         | Vehicle ID (HMAC-SHA256 of the VIN), canonical JSON hashing (RFC 8785), zod schemas for record details, contract mirrors (enums, roles), the ledger reader and writer, the content store, reading derivation and the checker rules as pure functions. Used by every other TypeScript component, so all of them encode and check data the same way. |
 | Checker        | `services/checker`                                        | Reads new `RecordSubmitted` events, evaluates the vehicle's history as it stood when each record arrived, stores evidence in the store and raises flags with its own registered account. It only flags; people decide.                                                                                                                             |
-| Web app        | `web`                                                     | Vehicle history timeline, submission portal, review queue, document verification and admin page. Pages read the chain on the server; forms post to API routes that sign transactions (local mode only, see §6).                                                                                                                                    |
-| Store          | `data/store` via `packages/shared/src/store.ts`           | Files named by their keccak256 hash: canonical details JSON, documents (PDF, PNG, JPEG, text) and flag evidence. 10 MB limit per object.                                                                                                                                                                                                           |
+| Web app        | `web`                                                     | Vehicle history timeline, submission portal, review queue, document verification, admin page and demo login. Pages read the chain on the server; forms post to API routes that sign transactions (local mode only, see §6).                                                                                                                        |
+| Store          | `data/store` via `packages/shared/src/store.ts`           | Files named by their keccak256 hash: canonical details JSON, documents (PDF, PNG, JPEG, text), flag evidence and reviewer notes. 10 MB limit per object.                                                                                                                                                                                           |
 | Scripts        | `scripts`                                                 | Deploy, seed, scenario runner, tamper demo, comparison runner.                                                                                                                                                                                                                                                                                     |
 | Baseline       | `services/baseline`                                       | The same entities and rules on one server with SQLite and per-organisation API keys; runs the shared checker rules inside each write.                                                                                                                                                                                                              |
 
@@ -77,6 +77,7 @@ flowchart LR
 | Record details (work items, results, damage areas, transfer kind)         | Store; hash on-chain | Too large, and may change format; the hash proves the copy has not been altered.                                             |
 | Supporting documents (invoices, workshop reports)                         | Store; hash on-chain | Same. `/verify` hashes an uploaded copy and compares it with the record.                                                     |
 | Flag evidence (compared readings, thresholds)                             | Store; hash on-chain | Lets a reviewer see exactly why the checker raised the flag.                                                                 |
+| Reviewer notes (why a flag was resolved as it was)                        | Store; hash on-chain | Free text; the hash proves the note shown is the one the reviewer signed for.                                                |
 | Organisation registry (name, role, country)                               | On-chain             | Readers see who reported each record.                                                                                        |
 | Personal data (owners, drivers)                                           | Nowhere              | Out of scope by design; free-text fields warn against it.                                                                    |
 
@@ -95,7 +96,8 @@ sequenceDiagram
   participant Checker as Checker
   Staff->>Web: Fill in the form (VIN, mileage, work items, optional document)
   Web->>Route: POST form
-  Route->>Route: Check origin, parse form with zod, check upload type and size
+  Route->>Route: Check origin and that the login is a submitting organisation (ADR-0009)
+  Route->>Route: Parse form with zod, check upload type and size
   Route->>Route: vehicleId = HMAC(CONSORTIUM_ID_KEY, VIN)
   Route->>Store: putJson(details), putBytes(document)
   Store-->>Route: detailsHash, documentHash
@@ -134,10 +136,11 @@ sequenceDiagram
   Route->>Contract: resolveFlag(flagId, resolution, noteHash) signed with the reviewer's key
   Contract-->>Route: FlagResolved
   Route-->>Web: Redirect with the resolved flag's ID
-  Web-->>Desk: The flag, who resolved it and a link to the vehicle by ID
+  Web->>Store: Read the note by hash
+  Web-->>Desk: The flag, who resolved it, the note and a link to the vehicle by ID
 ```
 
-A resolved flag stays attached to its record with the resolution, the reviewer and the time (rule F1). The vehicle page shows open and resolved flags, names the organisation and account that resolved each one, and marks a decrease that crosses a border with a badge.
+A resolved flag stays attached to its record with the resolution, the reviewer and the time (rule F1). The vehicle page shows open and resolved flags, names the organisation and account that resolved each one, opens the reviewer's note in a pop-up, and marks a decrease that crosses a border with a badge.
 
 ## 6. Signing, keys and secrets
 
