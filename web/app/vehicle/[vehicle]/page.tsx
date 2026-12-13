@@ -1,4 +1,3 @@
-import { normaliseVin } from "@vlh/shared";
 import type { Hex } from "viem";
 import { FlagSummary } from "../../components/FlagSummary.tsx";
 import { MileageChart } from "../../components/MileageChart.tsx";
@@ -12,19 +11,23 @@ import { connectLedger, contentStore, vehicleIdOf } from "../../../lib/ledger.ts
 import { buildMileageChart } from "../../../lib/mileageChart.ts";
 import { buildReportingSummary } from "../../../lib/reportingSummary.ts";
 import { buildTimeline, type TimelineEntry } from "../../../lib/timeline.ts";
+import { parseVehiclePath } from "../../../lib/vehiclePath.ts";
 
 // Always read the chain on request; histories change as records arrive.
 export const dynamic = "force-dynamic";
 
-export default async function VehiclePage({ params }: { params: Promise<{ vin: string }> }) {
-  const { vin: rawVin } = await params;
-  let vin: string;
-  try {
-    vin = normaliseVin(decodeURIComponent(rawVin));
-  } catch {
-    return <Notice kind="error">That is not a valid VIN. A VIN has 17 letters and digits.</Notice>;
+export default async function VehiclePage({ params }: { params: Promise<{ vehicle: string }> }) {
+  const path = parseVehiclePath((await params).vehicle);
+  if (path === undefined) {
+    return (
+      <Notice kind="error">
+        That is neither a VIN nor a vehicle ID. A VIN has 17 letters and digits.
+      </Notice>
+    );
   }
-  const vehicleId = vehicleIdOf(vin);
+  // Opened from a link by vehicle ID, the VIN is unknown: the server never stores VINs.
+  const vin = path.kind === "vin" ? path.vin : null;
+  const vehicleId = path.kind === "vin" ? vehicleIdOf(path.vin) : path.vehicleId;
   const { reader } = connectLedger();
   const [history, transactions] = await Promise.all([
     reader.readVehicleHistory(vehicleId),
@@ -38,14 +41,20 @@ export default async function VehiclePage({ params }: { params: Promise<{ vin: s
   return (
     <>
       <h1 className="text-2xl font-semibold">
-        History of <span className="font-mono">{vin}</span>
+        {vin === null ? (
+          "Vehicle history"
+        ) : (
+          <>
+            History of <span className="font-mono">{vin}</span>
+          </>
+        )}
       </h1>
       <p className="mt-1 text-sm text-slate-600">
         Ledger vehicle ID (keyed hash; the VIN itself is never stored on-chain):{" "}
         <code className="break-all">{vehicleId}</code>
       </p>
       {timeline.length === 0 ? (
-        <Notice kind="info">No organisation has reported anything about this VIN.</Notice>
+        <Notice kind="info">No organisation has reported anything about this vehicle.</Notice>
       ) : (
         <>
           <div className="mt-6 flex flex-col gap-4 lg:flex-row">
@@ -154,7 +163,14 @@ function TimelineItem({
         {entry.flags.length > 0 && (
           <div className="mt-3 space-y-2">
             {entry.flags.map((flag) => (
-              <FlagSummary key={flag.flagId} flag={flag} />
+              // The anchor lets flag links jump here; :target highlights the flag.
+              <div
+                key={flag.flagId}
+                id={`flag-${flag.flagId}`}
+                className="scroll-mt-4 rounded target:ring-2 target:ring-blue-600"
+              >
+                <FlagSummary flag={flag} />
+              </div>
             ))}
           </div>
         )}
