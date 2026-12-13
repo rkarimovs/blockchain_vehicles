@@ -1,5 +1,6 @@
-// Scenario backend for the centralised baseline: a fresh in-memory baseline per scenario, served
-// over HTTP on 127.0.0.1 and driven through its API with each organisation's API key.
+// Scenario backend for the centralised baseline, driven over HTTP with each organisation's API
+// key. The scenario runner and the comparison start a fresh in-memory baseline per scenario; the
+// baseline seed drives the running baseline service instead.
 import {
   bootstrapBaseline,
   BaselineRequestError,
@@ -8,6 +9,7 @@ import {
   createBaselineService,
   createRepository,
   openDatabase,
+  type BaselineKeys,
 } from "@vlh/baseline";
 import {
   devAccount,
@@ -39,27 +41,25 @@ export interface RunningBaseline {
   close(): Promise<void>;
 }
 
-/** Starts a fresh baseline with the demo organisations registered. */
-export async function startBaseline(options: BaselineOptions): Promise<RunningBaseline> {
-  const database = openDatabase(options.databasePath ?? ":memory:");
-  const service = createBaselineService({
-    repository: createRepository(database),
-    store: options.store,
-    checkerConfig: options.checkerConfig,
-  });
-  const keys = bootstrapBaseline(service, options.organisations, options.network);
-  const server = buildBaselineServer(service);
-  await server.listen({ host: "127.0.0.1", port: 0 });
-  const { port } = server.server.address() as AddressInfo;
-  const baseUrl = `http://127.0.0.1:${port}`;
-  const client = createBaselineClient(baseUrl);
+/** What a backend needs to drive one baseline server. */
+export interface BaselineConnection {
+  baseUrl: string;
+  /** API keys by actor key; a register step adds the new organisation's key. */
+  keys: BaselineKeys;
+  organisations: DevOrganisations;
+  network: NetworkSettings;
+}
 
+/** A scenario backend for the baseline server at `connection.baseUrl`. */
+export function createBaselineBackend(connection: BaselineConnection): ScenarioBackend {
+  const { keys, organisations, network } = connection;
+  const client = createBaselineClient(connection.baseUrl);
   const addressOf = (actor: ActorKey) =>
-    devAccount(accountIndexOf(options.organisations, actor), options.network).address;
+    devAccount(accountIndexOf(organisations, actor), network).address;
   // An unregistered actor has no API key, so its requests are unauthenticated.
   const keyOf = (actor: ActorKey) => keys[actor] ?? null;
 
-  const backend: ScenarioBackend = {
+  return {
     name: "baseline",
     submit: (actor, submission) => client.submitRecord(keyOf(actor), submission),
     replace: (actor, replacement) => client.recordOdometerReplacement(keyOf(actor), replacement),
@@ -105,9 +105,29 @@ export async function startBaseline(options: BaselineOptions): Promise<RunningBa
     },
     afterStep: async () => {}, // The baseline runs the checker inside each write.
   };
+}
+
+/** Starts a fresh baseline with the demo organisations registered. */
+export async function startBaseline(options: BaselineOptions): Promise<RunningBaseline> {
+  const database = openDatabase(options.databasePath ?? ":memory:");
+  const service = createBaselineService({
+    repository: createRepository(database),
+    store: options.store,
+    checkerConfig: options.checkerConfig,
+  });
+  const keys = bootstrapBaseline(service, options.organisations, options.network);
+  const server = buildBaselineServer(service);
+  await server.listen({ host: "127.0.0.1", port: 0 });
+  const { port } = server.server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
 
   return {
-    backend,
+    backend: createBaselineBackend({
+      baseUrl,
+      keys,
+      organisations: options.organisations,
+      network: options.network,
+    }),
     baseUrl,
     databaseBytes: () =>
       Number(database.pragma("page_count", { simple: true })) *
