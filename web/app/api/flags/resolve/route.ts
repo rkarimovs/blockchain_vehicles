@@ -1,10 +1,11 @@
 // POST /api/flags/resolve: a reviewer resolves a flag with a resolution and a short note. The note
-// is stored off-chain; only its hash goes on-chain. Local mode signs as the demo review desk.
+// is stored off-chain; only its hash goes on-chain. Local mode signs as the logged-in reviewer.
 import { RESOLUTIONS, resolveFlagCall, sendContractCall } from "@vlh/shared";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { walletForRole } from "../../../../lib/devSigning.ts";
+import { loginWallet } from "../../../../lib/devSigning.ts";
 import { connectLedger, contentStore } from "../../../../lib/ledger.ts";
+import { canResolveFlags, currentLogin } from "../../../../lib/login.ts";
 import { failureMessage, isSameOrigin, redirectBack } from "../../../../lib/routeResults.ts";
 
 /** Longest resolution note accepted; matches the detail schemas' note limit. */
@@ -25,6 +26,10 @@ const resolutionFormSchema = z.object({
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isSameOrigin(request))
     return new NextResponse("Cross-site form posts are not accepted.", { status: 403 });
+  const login = await currentLogin();
+  if (login === undefined || !canResolveFlags(login)) {
+    return redirectBack(request, "/review", { error: "Log in as a reviewer to resolve flags." });
+  }
   const form = await request.formData();
   const parsed = resolutionFormSchema.safeParse({
     flagId: form.get("flagId"),
@@ -43,7 +48,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const call = resolveFlagCall(flagId, resolution, noteHash);
     await sendContractCall(
       ledger.publicClient,
-      walletForRole(ledger, "REVIEWER_ROLE"),
+      loginWallet(ledger, login),
       ledger.contractAddress,
       call,
     );

@@ -173,7 +173,7 @@ Five students must present and defend every part of this code, so it has to be s
 - **Secrets.**
   - Read secrets only from environment variables, in server-only modules (`import "server-only"` in Next.js).
   - Never put a secret in a `NEXT_PUBLIC_*` variable, the client bundle, a log, an error message or git. Commit only `.env.example`.
-- **Dev keys.** Load Anvil's dev keys only when `NETWORK_MODE=local` and the chain is a local one: 31337 (Anvil) or 1337 (the local Besu network, ADR-0008). On any other network the signing routes refuse to run and the "act as" switcher is hidden.
+- **Dev keys.** Load Anvil's dev keys only when `NETWORK_MODE=local` and the chain is a local one: 31337 (Anvil) or 1337 (the local Besu network, ADR-0008). On any other network the signing routes refuse to run and login is not offered (ADR-0009).
 - **SQL.** Prepared statements with parameters only. Never build SQL by string concatenation.
 - **File store.**
   - Check that a hash matches `^0x[0-9a-f]{64}$` before turning it into a path, and never use any other user input in a path.

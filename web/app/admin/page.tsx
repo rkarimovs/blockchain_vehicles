@@ -1,9 +1,10 @@
 import { ORGANISATION_ROLES } from "@vlh/shared";
+import Link from "next/link";
 import { CountryFlag } from "../components/CountryFlag.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { formatTime, ROLE_LABELS } from "../../lib/labels.ts";
 import { connectLedger } from "../../lib/ledger.ts";
-import { isLocalMode } from "../../lib/serverConfig.ts";
+import { currentLogin, isAdmin, loginAccounts } from "../../lib/login.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function AdminPage({
     reader.readOrganisations(),
     reader.isPaused(),
   ]);
-  const canSign = isLocalMode();
+  const canSign = isAdmin(await currentLogin());
   return (
     <>
       <h1 className="text-2xl font-semibold">Consortium admin</h1>
@@ -37,7 +38,16 @@ export default async function AdminPage({
       )}
       {!canSign && (
         <Notice kind="info">
-          Admin actions from the browser are only available on the local demo chain.
+          {loginAccounts().length === 0 ? (
+            "Admin actions from the browser are only available on the local demo chain."
+          ) : (
+            <>
+              <Link className="text-blue-700 underline" href="/login">
+                Log in
+              </Link>{" "}
+              as the consortium admin to register or deactivate organisations and pause the ledger.
+            </>
+          )}
         </Notice>
       )}
 

@@ -1,11 +1,12 @@
 // POST /api/admin: the admin page's forms (register, deactivate, pause, unpause). Local mode signs
-// as the consortium admin; anywhere else the request is refused.
+// as the logged-in consortium admin; anywhere else the request is refused.
 import { ORGANISATION_ROLES, roleId, sendContractCall, type ContractCall } from "@vlh/shared";
 import { NextResponse } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { z } from "zod";
-import { adminWallet } from "../../../lib/devSigning.ts";
+import { loginWallet } from "../../../lib/devSigning.ts";
 import { connectLedger } from "../../../lib/ledger.ts";
+import { currentLogin, isAdmin } from "../../../lib/login.ts";
 import { failureMessage, isSameOrigin, redirectBack } from "../../../lib/routeResults.ts";
 
 const account = z
@@ -55,6 +56,10 @@ function contractCall(form: AdminForm): ContractCall {
 export async function POST(request: Request): Promise<NextResponse> {
   if (!isSameOrigin(request))
     return new NextResponse("Cross-site form posts are not accepted.", { status: 403 });
+  const login = await currentLogin();
+  if (login === undefined || !isAdmin(login)) {
+    return redirectBack(request, "/admin", { error: "Log in as the consortium admin." });
+  }
   const parsed = adminFormSchema.safeParse(Object.fromEntries(await request.formData()));
   if (!parsed.success) {
     return redirectBack(request, "/admin", {
@@ -65,7 +70,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     const ledger = connectLedger();
     await sendContractCall(
       ledger.publicClient,
-      adminWallet(ledger),
+      loginWallet(ledger, login),
       ledger.contractAddress,
       contractCall(parsed.data),
     );

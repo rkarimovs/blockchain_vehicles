@@ -299,13 +299,14 @@ Next.js App Router, server components where possible, Tailwind CSS. Plain, factu
 | --- | --- |
 | `/` | Search by VIN. In local mode, list the demo vehicles with a one-line description each. |
 | `/vehicle/[vin]` | History timeline in `eventTime` order: date, type, reporting organisation (name, country, role), mileage, epoch markers at odometer replacements, corrections linked to originals (original shown as superseded), flags with status, reason and resolution. A "ledger details" panel per record shows record ID, transaction hash and submitter address. Each record with a document has a "verify document" action. |
-| `/submit` | Organisation portal. In local mode an "act as" selector lists the dev accounts by organisation name. One form per allowed record type; optional file upload; shows the resulting record and any flag. |
-| `/review` | Open flags with evidence and the records involved; resolve with a resolution and a short note. |
+| `/login` | In local mode, log in as the consortium admin or a demo organisation with the demo password (ADR-0009). Reading pages need no login. |
+| `/submit` | Organisation portal for the logged-in organisation. One form per allowed record type; optional file upload; shows the resulting record and any flag, with a link to each open flag on `/review`. |
+| `/review` | Open flags with evidence and the records involved; a logged-in reviewer resolves them with a resolution and a short note. |
 | `/verify` | Upload a document and check it against a record's `documentHash`. |
-| `/admin` | Organisations read from the chain; register or deactivate; pause or unpause. |
+| `/admin` | Organisations read from the chain; the logged-in admin registers or deactivates them and pauses or unpauses. |
 | `/business` (stretch) | Run a paid query and show the credited contributors. |
 
-**Local signing:** in local mode, API routes sign transactions with the selected organisation's Anvil dev key from `config/orgs.dev.json`. Document in `docs/architecture.md` that in a real deployment each organisation signs with its own wallet or HSM. On any non-local chain the "act as" selector and server-side signing are disabled.
+**Local signing:** in local mode, API routes sign transactions with the logged-in account's Anvil dev key (the organisations' indices come from `config/orgs.dev.json`; ADR-0009). Document in `docs/architecture.md` that in a real deployment each organisation signs with its own wallet or HSM. On any non-local chain login and server-side signing are disabled.
 
 ### 6.5 Shared-database baseline
 

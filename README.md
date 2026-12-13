@@ -136,7 +136,8 @@ All four validators run on one computer, so this shows the mechanism, not indepe
 ## Security notes
 
 - The web app signs transactions with Anvil's public dev keys, and only when `NETWORK_MODE=local` and the chain is a local one (31337 for Anvil, 1337 for the local Besu network). In a real deployment each organisation signs with its own wallet or HSM.
-- `CONSORTIUM_ID_KEY` in `.env.example` is a placeholder. Real deployments use a secret held by the consortium's servers. Never commit `.env`.
+- To submit records, resolve flags or use the admin page, log in (top right) as an organisation or the admin with `DEMO_PASSWORD` from `.env` ([ADR-0009](docs/adr/0009-demo-login.md)). Every account shares that one password: it is a gate for the demo, not real authentication.
+- `CONSORTIUM_ID_KEY`, `DEMO_PASSWORD` and `SESSION_SECRET` in `.env.example` are placeholders; change them in your `.env`. Real deployments use a secret held by the consortium's servers. Never commit `.env`.
 - No personal data is stored anywhere. Vehicles appear on-chain only as keyed hashes of their VINs.
 
 ## Status

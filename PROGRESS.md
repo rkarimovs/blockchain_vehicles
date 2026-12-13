@@ -84,6 +84,14 @@ For the team to decide:
 - The mileage chart shows a reading's exact mileage, date, record type and flags as soon as the pointer is on it (plain CSS, no client JavaScript), instead of the slow native SVG tooltip. The label positions have a unit test and the rendered page has the right labels in the right places, but the hover itself has not been tried in a browser here: check it once by hand.
 - After a submission, each open flag on the new record has an "Open flag N in review" button that jumps to that flag on `/review`.
 
+## Demo login (13 December 2026, ADR-0009)
+
+- `/login`: log in as the consortium admin or a demo organisation with the demo password (`DEMO_PASSWORD`); a signed, `HttpOnly` cookie (HMAC-SHA256 with `SESSION_SECRET`, 8 hours) names the account. Node's `crypto` only, no new dependency. The checker service has no login.
+- Replaces the "act as" list: `/submit` shows the logged-in organisation's forms, `/review` lets a logged-in reviewer resolve, `/admin` lets the logged-in admin act. The API routes check the login on the server before signing; reading pages stay public. Only on local chains.
+- SPEC.md §6.4, `docs/architecture.md`, CLAUDE.md (dev-key rule), README, `docs/demo.md` and `.env.example` updated. The team should confirm the change to SPEC.md §6.4.
+- Tests: session signing (forged, expired, wrong secret, malformed) and the permission rules. Checked end to end on Anvil with curl (26 checks): refused while logged out or with the wrong role or password, a forged cookie ignored, cross-site login refused, then a garage's rollback stored and flagged, the reviewer resolving it, the admin pausing and unpausing, and logging out.
+- Known limits (ADR-0009): one password for every account, no lockout after wrong passwords.
+
 ## In progress
 
 - Nothing; stopped at Gate C. The Besu proposal waits for the team.
