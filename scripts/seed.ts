@@ -7,19 +7,18 @@ import { rmSync } from "node:fs";
 import { connectLocalChain } from "./chain.ts";
 import {
   DATA_PATHS,
-  demoScenarioIds,
   readChainConfig,
   readCheckerConfig,
   readConsortiumIdKey,
   readDevOrganisations,
 } from "./config.ts";
 import {
-  registerDemoOrganisations,
+  demoScenarios,
   ledgerContext,
-  runAndCheck,
+  loadDemoVehicles,
+  registerDemoOrganisations,
   type DeploymentSetup,
 } from "./scenarios/environment.ts";
-import { ALL_SCENARIOS } from "./scenarios/index.ts";
 
 const chain = await connectLocalChain(readChainConfig());
 const deployment = vehicleHistoryDeployment(chain.chainId);
@@ -47,19 +46,7 @@ const setup: DeploymentSetup = {
 await registerDemoOrganisations(setup);
 console.log(`Registered ${setup.organisations.organisations.length} organisations.`);
 
-let failures = 0;
-for (const scenarioId of demoScenarioIds()) {
-  const scenario = ALL_SCENARIOS.find((candidate) => candidate.id === scenarioId);
-  if (scenario === undefined) throw new Error(`No scenario defined for ${scenarioId}.`);
-  const result = await runAndCheck(scenario, ledgerContext(setup));
-  if (result.problems.length > 0) failures += 1;
-  const status = result.problems.length === 0 ? "ok  " : "FAIL";
-  console.log(
-    `${status} ${scenario.id.padEnd(4)} ${String(result.recordCount).padStart(2)} records, ` +
-      `${result.flags.length} flags  ${scenario.title}`,
-  );
-  for (const problem of result.problems) console.log(`       ${problem}`);
-}
+const failures = await loadDemoVehicles(demoScenarios(), ledgerContext(setup));
 
 if (failures > 0) {
   console.error(`${failures} vehicle(s) did not load as expected.`);
