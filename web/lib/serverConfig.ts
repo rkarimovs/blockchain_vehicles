@@ -19,6 +19,9 @@ const environmentSchema = z.object({
   NETWORK_MODE: z.string().min(1),
   CONSORTIUM_ID_KEY: z.string().min(1),
   STORE_DIRECTORY: z.string().min(1).optional(),
+  // Demo login (ADR-0009); without both, nobody can log in and the signing pages say why.
+  DEMO_PASSWORD: z.string().min(8).optional(),
+  SESSION_SECRET: z.string().min(32).optional(),
 });
 
 function environment(): z.infer<typeof environmentSchema> {
@@ -45,6 +48,13 @@ export function isLocalMode(): boolean {
 /** The secret key for vehicle IDs (SPEC.md §4.1). */
 export function consortiumIdKey(): string {
   return environment().CONSORTIUM_ID_KEY;
+}
+
+/** The demo password and the key that signs session cookies, or undefined if either is unset. */
+export function loginSettings(): { demoPassword: string; sessionSecret: string } | undefined {
+  const { DEMO_PASSWORD, SESSION_SECRET } = environment();
+  if (DEMO_PASSWORD === undefined || SESSION_SECRET === undefined) return undefined;
+  return { demoPassword: DEMO_PASSWORD, sessionSecret: SESSION_SECRET };
 }
 
 /** Directory of the content-addressed store; defaults to data/store at the repository root. */

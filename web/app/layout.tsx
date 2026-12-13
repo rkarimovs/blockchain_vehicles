@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { currentLogin, loginAccounts, type LoginAccount } from "../lib/login.ts";
 import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 
@@ -22,7 +23,8 @@ const NAVIGATION = [
   { href: "/admin", label: "Admin" },
 ] as const;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const login = await currentLogin();
   return (
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900">
@@ -43,10 +45,31 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </li>
               ))}
             </ul>
+            <LoginStatus login={login} />
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-8">{children}</main>
       </body>
     </html>
+  );
+}
+
+/** Who is logged in, with a log-out button; a log-in link otherwise. Nothing outside local mode. */
+function LoginStatus({ login }: { login: LoginAccount | undefined }) {
+  if (login !== undefined) {
+    return (
+      <form action="/api/logout" method="post" className="ml-auto flex items-center gap-3 text-sm">
+        <span className="text-slate-700">Logged in as {login.name}</span>
+        <button type="submit" className="rounded border border-slate-400 px-2 py-0.5">
+          Log out
+        </button>
+      </form>
+    );
+  }
+  if (loginAccounts().length === 0) return null;
+  return (
+    <Link href="/login" className="ml-auto text-sm text-blue-700 hover:underline">
+      Log in
+    </Link>
   );
 }
