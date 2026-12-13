@@ -13,6 +13,9 @@ import { z } from "zod";
 /** Repository root, resolved from this file's location. */
 export const REPOSITORY_ROOT = join(import.meta.dirname, "..");
 
+/** The generated test fleet's VINs and descriptions, written by pnpm seed:fleet. */
+export const DEMO_FLEET_PATH = join(REPOSITORY_ROOT, "config/demo-fleet.json");
+
 /** Runtime data locations (git-ignored), shared with the checker service and the web app. */
 export const DATA_PATHS = {
   storeDirectory: join(REPOSITORY_ROOT, "data/store"),

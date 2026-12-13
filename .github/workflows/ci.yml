@@ -66,10 +66,14 @@ jobs:
       - name: Deploy to Anvil
         run: pnpm contracts:deploy:local
 
-      # A throwaway key per run, so no consortium key is ever stored in git.
-      - name: Seed demo data
+      # A throwaway key per run, so no consortium key is ever stored in git. The fleet seed
+      # rewrites config/demo-fleet.json; the diff check fails if the committed copy is stale.
+      - name: Seed demo data and the generated fleet
         run: |
-          CONSORTIUM_ID_KEY="$(openssl rand -hex 32)" pnpm seed
+          export CONSORTIUM_ID_KEY="$(openssl rand -hex 32)"
+          pnpm seed
+          pnpm seed:fleet
+          git diff --exit-code config/demo-fleet.json
 
       - name: Integration tests
         run: pnpm test:integration
