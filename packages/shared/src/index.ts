@@ -8,6 +8,7 @@ export * from "./deployment.ts";
 export * from "./details.ts";
 export * from "./devAccounts.ts";
 export * from "./devOrganisations.ts";
+export * from "./eventLogs.ts";
 export * from "./evidence.ts";
 export * from "./hashing.ts";
 export * from "./jsonConfig.ts";

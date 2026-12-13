@@ -62,6 +62,7 @@ Feedback said the blockchain was "still local": Anvil is one node its operator c
 - `pnpm compare` on Besu writes `docs/comparison-besu.md`. The tamper demo's ledger half needs Anvil's `anvil_setStorageAt`, so on Besu only the baseline half runs and the report says why.
 - Measured on 11 December: a ledger write takes about 1 s on Besu (mean 998 ms, p95 about 1,055 ms; one consensus round per write), against about 12 ms on Anvil and 0.4 ms on the baseline. Gas is identical on both chains. `docs/comparison.md` was regenerated on Anvil the same day (new wording, code size).
 - With besu-3 stopped, all 12 scenarios still pass (7.5 minutes instead of 3.3, because the others wait out besu-3's turn to propose). After a restart, besu-3 catches up and all four agree.
+- Fixed (13 December): Besu rejects an event-log query over more than 5,000 blocks (`rpc-max-logs-range`), and with one-second blocks the chain passes that about 83 minutes after it starts. Vehicle pages, the document check and the home page statistics then failed with `LimitExceededRpcError`. The ledger reader and the checker now read logs in ranges of at most 5,000 blocks (`packages/shared/src/eventLogs.ts`), which also suits public RPC endpoints with similar caps. Checked on the running Besu network at block 5,365. A long chain now takes one request per 5,000 blocks for each query; an event indexer would remove that cost if it ever matters.
 - Docs: ADR-0008 (proposed), CLAUDE.md (dev-key rule, ask-first rule, commands), README (Besu section), `docs/demo.md` (optional step 9), `docs/architecture.md` (deployment section with a Mermaid diagram), `docs/stack.md`, `.env.example`.
 
 For the team to decide:
@@ -95,7 +96,6 @@ For the team to decide:
 - CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
 - The PlantUML diagrams and the Mermaid diagrams in `docs/architecture.md` have not been rendered here: PlantUML is not installed, and rendering through an online service would send the files out. They were written against the code and should be rendered once (see `docs/diagrams/README.md`) before they go into the paper.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
-- The two new ledger reader integration tests (`readRecordCount`, `readVehicleIds`) have not run: they need Anvil, which was not available. Run `pnpm test:integration` once before merging.
 - The mileage chart and the web extras were checked with unit tests, `next build` and a static render of the components with sample data, not against a seeded chain: Docker was not running and Foundry is not installed on that machine. Check it once on the demo chain (`/vehicle/<demo VIN>`).
 
 ## Deviations from the spec and assumptions

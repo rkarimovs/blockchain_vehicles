@@ -2,6 +2,7 @@ import {
   createLedgerReader,
   FLAG_REASONS,
   proposeFlags,
+  readLogsInRanges,
   vehicleHistoryAbi,
   type CheckerConfig,
   type ContentStore,
@@ -102,13 +103,14 @@ export function createChecker(options: CheckerOptions): Checker {
     const toBlock = await publicClient.getBlockNumber({ cacheTime: 0 });
     if (toBlock < fromBlock) return [];
 
-    const events = await publicClient.getContractEvents({
-      address: contractAddress,
-      abi: vehicleHistoryAbi,
-      eventName: "RecordSubmitted",
-      fromBlock,
-      toBlock,
-    });
+    const events = await readLogsInRanges(fromBlock, toBlock, (range) =>
+      publicClient.getContractEvents({
+        address: contractAddress,
+        abi: vehicleHistoryAbi,
+        eventName: "RecordSubmitted",
+        ...range,
+      }),
+    );
     const raised: RaisedFlag[] = [];
     for (const event of events) {
       const { vehicleId, recordId } = event.args;
