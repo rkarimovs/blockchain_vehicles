@@ -98,6 +98,7 @@ For the team to decide:
 - After resolving, the review page shows the flag with its decision, who resolved it and the vehicle ID linking to the vehicle page. The vehicle page now also opens by vehicle ID (`/vehicle/0x…`): the server never stores a VIN, so links from flags use the ID, and a page opened that way shows no VIN. The route folder is now `web/app/vehicle/[vehicle]`.
 - Resolved flags name the organisation and account that resolved them, everywhere a flag is shown.
 - The submission result's "Open flag" button now opens the flag on the vehicle page, since organisations cannot see `/review`.
+- The reviewer's note opens in a pop-up (the browser's `popover` attribute, no client JavaScript) instead of as the raw stored JSON. The note's format is now one zod schema in `packages/shared` (`resolutionNoteSchema`), used by both writers (web app, scenario runner) and checked when read. The pop-up was checked in the rendered HTML, not clicked in a browser here.
 - Checked end to end on Anvil (20 checks: page access per account, header links, flag links and anchors, resolution message, vehicle page by ID); the earlier 26 login checks still pass.
 
 ## In progress

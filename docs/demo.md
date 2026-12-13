@@ -72,7 +72,7 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 
 3. Open the vehicle (search for the VIN). The service record shows that flag. Within a few seconds the checker adds **Possible unit error (miles entered as km)**: 60,000 miles is about 96,560 km, which would fit the earlier reading. Its **Evidence** link opens the checker's reasoning. Reload if it has not appeared yet.
 4. Log out, log in as **Review Desk**, and the **Review flags** page opens. Both flags are listed with the flagged record and the previous reading. Resolve each one: choose **Unit error**, add a short note, and press **Resolve flag**. The message shows the flag with its decision, who resolved it (Review Desk and its account), and the vehicle ID, which links to the vehicle page. Say: the ledger stores only that keyed hash, never the VIN.
-5. Back on the vehicle page, both flags show **Resolved: Unit error**, with the time, the organisation and account that resolved them, and a link to the reviewer's note. Nothing was deleted.
+5. Back on the vehicle page, both flags show **Resolved: Unit error**, with the time, the organisation and account that resolved them, and a **Reviewer note** button that opens the note in a pop-up, with the hash the ledger holds for it. Nothing was deleted.
 
 ## 6. Documents off-chain, hashes on-chain (7:00–8:00)
 
