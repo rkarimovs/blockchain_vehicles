@@ -297,7 +297,7 @@ Next.js App Router, server components where possible, Tailwind CSS. Plain, factu
 
 | Page | Purpose |
 | --- | --- |
-| `/` | Search by VIN. In local mode, list the demo vehicles with a one-line description each. |
+| `/` | Search by VIN or vehicle ID. In local mode, list the demo vehicles with a one-line description each. |
 | `/vehicle/[vehicle]` | Opens by VIN (search, submission result) or by vehicle ID (links from flags; then no VIN is shown, since none is stored). History timeline in `eventTime` order: date, type, reporting organisation (name, country, role), mileage, epoch markers at odometer replacements, corrections linked to originals (original shown as superseded), flags with status, reason and resolution, and for a resolved flag the organisation and account that resolved it. A "ledger details" panel per record shows record ID, transaction hash and submitter address. Each record with a document has a "verify document" action. |
 | `/login` | In local mode, log in as the consortium admin or a demo organisation with the demo password (ADR-0009). Search, vehicle histories and document checks need no login. |
 | `/submit` | Organisation portal for the logged-in organisation. One form per allowed record type; optional file upload; shows the resulting record and any flag, with a link to each flag on the vehicle page. |

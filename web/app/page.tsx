@@ -17,17 +17,18 @@ export default function HomePage() {
       </p>
       <form action="/vehicle" method="get" className="mt-6 flex flex-wrap items-end gap-3">
         <div>
-          <label htmlFor="vin" className="block text-sm font-medium">
-            VIN (17 characters)
+          <label htmlFor="vehicle" className="block text-sm font-medium">
+            VIN (17 characters) or vehicle ID (0x…)
           </label>
           <input
-            id="vin"
-            name="vin"
+            id="vehicle"
+            name="vehicle"
             required
             minLength={17}
-            maxLength={17}
+            maxLength={66}
             autoComplete="off"
-            className="mt-1 w-72 rounded border border-slate-400 px-3 py-2 font-mono uppercase"
+            spellCheck={false}
+            className="mt-1 w-[34rem] max-w-full rounded border border-slate-400 px-3 py-2 font-mono"
           />
         </div>
         <button

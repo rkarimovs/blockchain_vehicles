@@ -1,5 +1,6 @@
 import { FLAG_REASON_LABELS, formatTime, RESOLUTION_LABELS } from "../../lib/labels.ts";
 import type { TimelineFlag } from "../../lib/timeline.ts";
+import { CheckerEvidence } from "./CheckerEvidence.tsx";
 import { OrganisationLabel } from "./OrganisationLabel.tsx";
 import { ReviewerNote } from "./ReviewerNote.tsx";
 
@@ -29,9 +30,7 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
         {flag.evidenceHash !== null && (
           <>
             {" "}
-            <a className="text-blue-700 underline" href={`/api/store/${flag.evidenceHash}`}>
-              Evidence
-            </a>
+            <CheckerEvidence flagId={flag.flagId} evidenceHash={flag.evidenceHash} />
           </>
         )}
       </p>
