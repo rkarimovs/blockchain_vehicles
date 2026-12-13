@@ -2,18 +2,15 @@ import { RECORD_TYPES, REQUIRED_ROLE, type DevOrganisation } from "@vlh/shared";
 import Link from "next/link";
 import { FlagSummary } from "../components/FlagSummary.tsx";
 import { Notice } from "../components/Notice.tsx";
-import { actAsOrganisations } from "../../lib/devSigning.ts";
-import { RECORD_TYPE_LABELS, ROLE_LABELS } from "../../lib/labels.ts";
+import { RECORD_TYPE_LABELS } from "../../lib/labels.ts";
 import { connectLedger, vehicleIdOf } from "../../lib/ledger.ts";
+import { currentLogin, loginAccounts, submittingOrganisation } from "../../lib/login.ts";
 import { buildTimeline } from "../../lib/timeline.ts";
 import { RecordFormSection } from "./RecordFormSection.tsx";
 
 export const dynamic = "force-dynamic";
 
-const SUBMITTING_ROLES = new Set<string>(Object.values(REQUIRED_ROLE));
-
 interface SubmitSearchParams {
-  as?: string;
   error?: string;
   record?: string;
   vin?: string;
@@ -25,8 +22,7 @@ export default async function SubmitPage({
   searchParams: Promise<SubmitSearchParams>;
 }) {
   const params = await searchParams;
-  const organisations = actAsOrganisations().filter((entry) => SUBMITTING_ROLES.has(entry.role));
-  if (organisations.length === 0) {
+  if (loginAccounts().length === 0) {
     return (
       <Notice kind="info">
         Submitting from the browser is only available on the local demo chain. In a real deployment
@@ -34,40 +30,31 @@ export default async function SubmitPage({
       </Notice>
     );
   }
-  const selected = organisations.find((entry) => entry.key === params.as);
+  const login = await currentLogin();
+  const organisation = submittingOrganisation(login);
   return (
     <>
       <h1 className="text-2xl font-semibold">Submit a record</h1>
-      <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="as" className="block text-sm font-medium">
-            Act as (demo organisation)
-          </label>
-          <select
-            id="as"
-            name="as"
-            defaultValue={selected?.key ?? ""}
-            className="mt-1 rounded border border-slate-400 px-2 py-1"
-          >
-            <option value="" disabled>
-              Choose an organisation
-            </option>
-            {organisations.map((entry) => (
-              <option key={entry.key} value={entry.key}>
-                {entry.name} ({entry.countryCode}, {ROLE_LABELS[entry.role]})
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className="rounded border border-slate-500 px-3 py-1">
-          Switch
-        </button>
-      </form>
       {params.error !== undefined && <Notice kind="error">{params.error}</Notice>}
       {params.record !== undefined && params.vin !== undefined && (
         <SubmissionResult recordId={Number(params.record)} vin={params.vin} />
       )}
-      {selected !== undefined && <RecordForms organisation={selected} />}
+      {organisation !== undefined ? (
+        <RecordForms organisation={organisation} />
+      ) : (
+        <Notice kind="info">
+          {login === undefined ? (
+            <>
+              <Link className="text-blue-700 underline" href="/login">
+                Log in
+              </Link>{" "}
+              as an organisation to submit records.
+            </>
+          ) : (
+            `${login.name} does not submit records. Log in as a manufacturer, garage, inspection centre, insurer or vehicle register.`
+          )}
+        </Notice>
+      )}
     </>
   );
 }
@@ -81,11 +68,7 @@ function RecordForms({ organisation }: { organisation: DevOrganisation }) {
       </h2>
       <div className="mt-3 space-y-3">
         {recordTypes.map((recordType) => (
-          <RecordFormSection
-            key={recordType}
-            organisationKey={organisation.key}
-            recordType={recordType}
-          />
+          <RecordFormSection key={recordType} recordType={recordType} />
         ))}
       </div>
     </section>

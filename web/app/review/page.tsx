@@ -10,9 +10,9 @@ import Link from "next/link";
 import type { Hex } from "viem";
 import { FlagSummary } from "../components/FlagSummary.tsx";
 import { Notice } from "../components/Notice.tsx";
-import { actAsOrganisations } from "../../lib/devSigning.ts";
 import { formatKm, formatTime, RECORD_TYPE_LABELS, RESOLUTION_LABELS } from "../../lib/labels.ts";
 import { connectLedger, contentStore, demoVinsByVehicleId } from "../../lib/ledger.ts";
+import { canResolveFlags, currentLogin, loginAccounts } from "../../lib/login.ts";
 import { buildTimeline } from "../../lib/timeline.ts";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +39,7 @@ export default async function ReviewPage({
 }) {
   const params = await searchParams;
   const items = await openFlagsWithHistories();
-  const canResolve = actAsOrganisations().some((entry) => entry.role === "REVIEWER_ROLE");
+  const canResolve = canResolveFlags(await currentLogin());
   const demoVins = demoVinsByVehicleId();
   return (
     <>
@@ -54,7 +54,16 @@ export default async function ReviewPage({
       )}
       {!canResolve && (
         <Notice kind="info">
-          Resolving from the browser is only available on the local demo chain.
+          {loginAccounts().length === 0 ? (
+            "Resolving from the browser is only available on the local demo chain."
+          ) : (
+            <>
+              <Link className="text-blue-700 underline" href="/login">
+                Log in
+              </Link>{" "}
+              as a reviewer (Review Desk) to resolve flags.
+            </>
+          )}
         </Notice>
       )}
       {items.length === 0 ? (

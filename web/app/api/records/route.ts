@@ -1,5 +1,5 @@
-// POST /api/records: the submission portal's form. In local mode the server signs as the chosen
-// demo organisation (SPEC.md §6.4); anywhere else the request is refused.
+// POST /api/records: the submission portal's form. In local mode the server signs as the logged-in
+// organisation (SPEC.md §6.4, ADR-0009); anywhere else the request is refused.
 import {
   odometerReplacementCall,
   sendContractCall,
@@ -9,8 +9,9 @@ import {
   type ContentStore,
 } from "@vlh/shared";
 import { NextResponse } from "next/server";
-import { organisationWallet } from "../../../lib/devSigning.ts";
+import { loginWallet } from "../../../lib/devSigning.ts";
 import { connectLedger, contentStore, vehicleIdOf } from "../../../lib/ledger.ts";
+import { currentLogin, submittingOrganisation } from "../../../lib/login.ts";
 import { parseRecordForm, type RecordForm } from "../../../lib/recordForm.ts";
 import { failureMessage, isSameOrigin, redirectBack } from "../../../lib/routeResults.ts";
 import { checkUpload, isDeclaredTooLarge } from "../../../lib/uploadPolicy.ts";
@@ -46,10 +47,13 @@ export async function POST(request: Request): Promise<NextResponse> {
   if (isDeclaredTooLarge(request.headers.get("content-length"))) {
     return redirectBack(request, "/submit", { error: "The upload is larger than 10 MB." });
   }
-  const form = await request.formData();
-  const organisationKey = String(form.get("as") ?? "");
   const back = (params: Record<string, string | number>) =>
-    redirectBack(request, "/submit", { as: organisationKey, ...params });
+    redirectBack(request, "/submit", params);
+  const login = await currentLogin();
+  if (login === undefined || submittingOrganisation(login) === undefined) {
+    return back({ error: "Log in as an organisation that submits records." });
+  }
+  const form = await request.formData();
 
   const record = parseRecordForm(form);
   if ("error" in record) return back({ error: record.error });
@@ -61,8 +65,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const ledger = connectLedger();
-    const wallet = organisationWallet(ledger, organisationKey);
-    if (wallet === undefined) return back({ error: "Choose an organisation to act as." });
+    const wallet = loginWallet(ledger, login);
     const call = contractCall(record, contentStore(), document);
     const receipt = await sendContractCall(
       ledger.publicClient,

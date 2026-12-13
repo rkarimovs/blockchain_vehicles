@@ -5,20 +5,13 @@ import { DetailFields } from "./DetailFields.tsx";
 const INPUT = "mt-1 rounded border border-slate-400 px-2 py-1";
 
 /** One submission form for a record type, posted to /api/records. */
-export function RecordFormSection({
-  organisationKey,
-  recordType,
-}: {
-  organisationKey: string;
-  recordType: RecordTypeName;
-}) {
+export function RecordFormSection({ recordType }: { recordType: RecordTypeName }) {
   const id = (name: string) => `${recordType}-${name}`;
   const replacement = recordType === "OdometerReplacement";
   return (
     <details className="rounded border border-slate-300 bg-white p-4">
       <summary className="cursor-pointer font-semibold">{RECORD_TYPE_LABELS[recordType]}</summary>
       <form action="/api/records" method="post" encType="multipart/form-data" className="mt-3">
-        <input type="hidden" name="as" value={organisationKey} />
         <input type="hidden" name="recordType" value={recordType} />
         <div className="flex flex-wrap gap-4">
           <div>
