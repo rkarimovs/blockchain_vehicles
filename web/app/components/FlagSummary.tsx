@@ -4,7 +4,11 @@ import { CheckerEvidence } from "./CheckerEvidence.tsx";
 import { OrganisationLabel } from "./OrganisationLabel.tsx";
 import { ReviewerNote } from "./ReviewerNote.tsx";
 
-/** A flag with its reason, who raised it and its status, in text as well as colour. */
+/**
+ * A flag with its reason, who raised it and its status, in text as well as colour. The
+ * "Raised by" and "Resolved on" lines are divs, not paragraphs, because they hold a pop-up
+ * with block content, which a paragraph may not contain.
+ */
 export function FlagSummary({ flag }: { flag: TimelineFlag }) {
   const open = flag.resolution === "None";
   return (
@@ -24,7 +28,7 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
           </span>
         )}
       </p>
-      <p className="text-slate-700">
+      <div className="text-slate-700">
         Raised by {flag.raisedByContract ? "the contract (rule M2)" : "the consistency checker"} on{" "}
         {formatTime(flag.raisedAt)}.
         {flag.evidenceHash !== null && (
@@ -33,9 +37,9 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
             <CheckerEvidence flagId={flag.flagId} evidenceHash={flag.evidenceHash} />
           </>
         )}
-      </p>
+      </div>
       {flag.resolvedAt !== null && flag.resolvedBy !== null && (
-        <p className="text-slate-700">
+        <div className="text-slate-700">
           Resolved on {formatTime(flag.resolvedAt)} by{" "}
           <OrganisationLabel organisation={flag.resolver} />, account{" "}
           <code className="text-xs break-all">{flag.resolvedBy}</code>.
@@ -45,7 +49,7 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
               <ReviewerNote flagId={flag.flagId} noteHash={flag.resolutionNoteHash} />
             </>
           )}
-        </p>
+        </div>
       )}
     </div>
   );
