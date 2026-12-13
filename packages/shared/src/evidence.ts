@@ -19,3 +19,8 @@ export const flagEvidenceSchema = z.strictObject({
 });
 /** Evidence for one checker flag. */
 export type FlagEvidence = z.infer<typeof flagEvidenceSchema>;
+
+/** A reviewer's note on a flag resolution, stored off-chain; its hash goes on-chain (rule F4). */
+export const resolutionNoteSchema = z.strictObject({ note: z.string() });
+/** A reviewer's note on a flag resolution. */
+export type ResolutionNote = z.infer<typeof resolutionNoteSchema>;

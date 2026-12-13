@@ -6,6 +6,7 @@ import {
   vehicleIdFromVin,
   type ContentStore,
   type RecordSubmission,
+  type ResolutionNote,
 } from "@vlh/shared";
 import type { Hex } from "viem";
 import type { AttemptedWrite, ScenarioBackend } from "./backend.ts";
@@ -97,7 +98,7 @@ function createStepExecutor(
     return {
       flagId: flag.flagId,
       resolution: step.resolution,
-      noteHash: store.putJson({ note: step.note }),
+      noteHash: store.putJson({ note: step.note } satisfies ResolutionNote),
     };
   }
 
