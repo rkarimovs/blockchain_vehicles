@@ -11,6 +11,7 @@ import {
   CHART_MARGIN,
   CHART_WIDTH,
   flagStatus,
+  pointPosition,
   type ChartPoint,
   type MileageChart as MileageChartData,
 } from "../../lib/mileageChart.ts";
@@ -34,43 +35,51 @@ export function MileageChart({ chart }: { chart: MileageChartData }) {
         <span className="mt-1 block text-sm text-slate-600">
           One line per odometer; a dashed line marks a replacement. A corrected reading shows the
           latest correction&apos;s value. Circle: no flag. Red diamond: open flag. Grey diamond: all
-          flags resolved.
+          flags resolved. Point at a reading to see its exact mileage.
         </span>
       </figcaption>
-      <svg
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        className="mt-3 w-full"
-        role="img"
-        aria-label={`Mileage chart of ${chart.points.length} readings; the table below lists them.`}
-      >
-        <Axes chart={chart} />
-        {chart.replacementXs.map((x, index) => (
-          <line
-            key={`replacement-${index}`}
-            x1={x}
-            x2={x}
-            y1={CHART_MARGIN.top}
-            y2={CHART_HEIGHT - CHART_MARGIN.bottom}
-            className="stroke-slate-500"
-            strokeDasharray="4 3"
-          />
-        ))}
-        {chart.odometerLines.map((line, index) => (
-          // pathLength 1 lets one dash cover the whole line, so animating its offset draws it.
-          <path
-            key={`odometer-${index}`}
-            d={line}
-            pathLength={1}
-            strokeDasharray={1}
-            fill="none"
-            className="stroke-blue-700 motion-safe:animate-draw-line"
-            strokeWidth={2}
-          />
-        ))}
-        {chart.points.map((point) => (
-          <Marker key={point.reading.recordId} point={point} />
-        ))}
-      </svg>
+      <div className="relative mt-3">
+        <svg
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          className="block w-full"
+          role="img"
+          aria-label={`Mileage chart of ${chart.points.length} readings; the table below lists them.`}
+        >
+          <Axes chart={chart} />
+          {chart.replacementXs.map((x, index) => (
+            <line
+              key={`replacement-${index}`}
+              x1={x}
+              x2={x}
+              y1={CHART_MARGIN.top}
+              y2={CHART_HEIGHT - CHART_MARGIN.bottom}
+              className="stroke-slate-500"
+              strokeDasharray="4 3"
+            />
+          ))}
+          {chart.odometerLines.map((line, index) => (
+            // pathLength 1 lets one dash cover the whole line, so animating its offset draws it.
+            <path
+              key={`odometer-${index}`}
+              d={line}
+              pathLength={1}
+              strokeDasharray={1}
+              fill="none"
+              className="stroke-blue-700 motion-safe:animate-draw-line"
+              strokeWidth={2}
+            />
+          ))}
+          {chart.points.map((point) => (
+            <Marker key={point.reading.recordId} point={point} />
+          ))}
+        </svg>
+        {/* Hidden from screen readers: the table below gives the same values. */}
+        <div aria-hidden="true">
+          {chart.points.map((point) => (
+            <ReadingLabel key={point.reading.recordId} point={point} />
+          ))}
+        </div>
+      </div>
       <ReadingsTable points={chart.points} />
     </figure>
   );
@@ -118,9 +127,8 @@ function Axes({ chart }: { chart: MileageChartData }) {
 }
 
 function Marker({ point }: { point: ChartPoint }) {
-  const { x, y, reading } = point;
+  const { x, y } = point;
   const status = flagStatus(point);
-  const tooltip = `${formatDate(reading.eventTime)}: ${formatKm(reading.mileage)}, ${RECORD_TYPE_LABELS[reading.recordType]}. ${flagText(point.flags)}`;
   if (status === "none") {
     return (
       <circle
@@ -129,9 +137,7 @@ function Marker({ point }: { point: ChartPoint }) {
         r={CIRCLE_RADIUS}
         className="fill-white stroke-blue-700 motion-safe:animate-marker-in"
         strokeWidth={2}
-      >
-        <title>{tooltip}</title>
-      </circle>
+      />
     );
   }
   const diamond = `${x},${y - DIAMOND_SIZE} ${x + DIAMOND_SIZE},${y} ${x},${y + DIAMOND_SIZE} ${x - DIAMOND_SIZE},${y}`;
@@ -146,10 +152,31 @@ function Marker({ point }: { point: ChartPoint }) {
           className="origin-center fill-red-700 opacity-50 [transform-box:fill-box] motion-safe:animate-ping motion-reduce:hidden"
         />
       )}
-      <polygon points={diamond} className={status === "open" ? "fill-red-700" : "fill-slate-500"}>
-        <title>{tooltip}</title>
-      </polygon>
+      <polygon points={diamond} className={status === "open" ? "fill-red-700" : "fill-slate-500"} />
     </g>
+  );
+}
+
+/**
+ * An area over one reading that shows its exact mileage, date, record type and flags while the
+ * pointer is on it. Plain CSS, so the chart needs no client-side JavaScript.
+ */
+function ReadingLabel({ point }: { point: ChartPoint }) {
+  const { leftPercent, topPercent } = pointPosition(point);
+  const { reading } = point;
+  return (
+    <div
+      className="group absolute size-6 -translate-x-1/2 -translate-y-1/2"
+      style={{ left: `${leftPercent}%`, top: `${topPercent}%` }}
+    >
+      <div className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded bg-slate-900 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:visible group-hover:opacity-100">
+        <p className="font-mono text-sm font-semibold">{formatKm(reading.mileage)}</p>
+        <p>
+          {formatDate(reading.eventTime)}, {RECORD_TYPE_LABELS[reading.recordType]}
+        </p>
+        <p>{flagText(point.flags)}</p>
+      </div>
+    </div>
   );
 }
 
