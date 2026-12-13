@@ -9,7 +9,13 @@ export type VehiclePath = { kind: "vin"; vin: string } | { kind: "vehicleId"; ve
 
 /** Reads the page's path segment; undefined if it is neither a VIN nor a vehicle ID. */
 export function parseVehiclePath(segment: string): VehiclePath | undefined {
-  const value = decodeURIComponent(segment).trim();
+  let value: string;
+  try {
+    value = decodeURIComponent(segment).trim();
+  } catch {
+    // A malformed escape such as "%zz" is neither a VIN nor a vehicle ID.
+    return undefined;
+  }
   const lowercase = value.toLowerCase();
   if (VEHICLE_ID_PATTERN.test(lowercase)) return { kind: "vehicleId", vehicleId: lowercase as Hex };
   const vin = vinSchema.safeParse(value);

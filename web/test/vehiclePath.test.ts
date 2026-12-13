@@ -24,6 +24,13 @@ describe("parseVehiclePath", () => {
       expect(parseVehiclePath(segment)).toBeUndefined();
     }
   });
+
+  it("refuses a malformed escape instead of throwing", () => {
+    // The search page gets its query already decoded, so a typed "50%" arrives as a bare "%".
+    for (const segment of ["%", "50%", "%zz", "%E0%A4%A"]) {
+      expect(parseVehiclePath(segment)).toBeUndefined();
+    }
+  });
 });
 
 describe("vehicleLink", () => {
