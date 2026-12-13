@@ -9,6 +9,7 @@ import {
   type OrganisationRoleName,
 } from "./contract.ts";
 import { vehicleHistoryAbi } from "./deployment.ts";
+import { readLogsInRanges, type BlockRange } from "./eventLogs.ts";
 import type { LedgerFlag, LedgerRecord, OrganisationInfo, VehicleHistory } from "./ledgerTypes.ts";
 
 // Reads a vehicle's history from the VehicleHistory contract and validates it with zod: the chain
@@ -105,6 +106,15 @@ export function createLedgerReader(
 ): LedgerReader {
   const contract = { address: contractAddress, abi: vehicleHistoryAbi } as const;
 
+  /** Runs a log query from the deployment block to the latest block, in ranges the node accepts. */
+  async function readLogsSinceDeployment<T>(
+    read: (range: BlockRange) => Promise<readonly T[]>,
+  ): Promise<T[]> {
+    // cacheTime 0: viem caches the block number by default, which would hide a record just added.
+    const latestBlock = await client.getBlockNumber({ cacheTime: 0 });
+    return readLogsInRanges(deploymentBlock, latestBlock, read);
+  }
+
   async function readRecord(
     recordId: number,
     oldReadings: Map<number, number>,
@@ -164,12 +174,14 @@ export function createLedgerReader(
 
   /** Old readings of odometer replacements come only from OdometerReplaced events. */
   async function readOldOdometerReadings(vehicleId: Hex): Promise<Map<number, number>> {
-    const events = await client.getContractEvents({
-      ...contract,
-      eventName: "OdometerReplaced",
-      args: { vehicleId },
-      fromBlock: deploymentBlock,
-    });
+    const events = await readLogsSinceDeployment((range) =>
+      client.getContractEvents({
+        ...contract,
+        eventName: "OdometerReplaced",
+        args: { vehicleId },
+        ...range,
+      }),
+    );
     return new Map(
       events.map((event) => [
         z.bigint().transform(Number).parse(event.args.recordId),
@@ -211,11 +223,13 @@ export function createLedgerReader(
   }
 
   async function readOrganisations(): Promise<OrganisationInfo[]> {
-    const events = await client.getContractEvents({
-      ...contract,
-      eventName: "OrganisationRegistered",
-      fromBlock: deploymentBlock,
-    });
+    const events = await readLogsSinceDeployment((range) =>
+      client.getContractEvents({
+        ...contract,
+        eventName: "OrganisationRegistered",
+        ...range,
+      }),
+    );
     const organisations = await Promise.all(
       events.map((event) => readOrganisation(address.parse(event.args.account))),
     );
@@ -234,11 +248,13 @@ export function createLedgerReader(
   }
 
   async function readVehicleIds(): Promise<Hex[]> {
-    const events = await client.getContractEvents({
-      ...contract,
-      eventName: "RecordSubmitted",
-      fromBlock: deploymentBlock,
-    });
+    const events = await readLogsSinceDeployment((range) =>
+      client.getContractEvents({
+        ...contract,
+        eventName: "RecordSubmitted",
+        ...range,
+      }),
+    );
     return [...new Set(events.map((event) => hex32.parse(event.args.vehicleId)))];
   }
 
@@ -254,12 +270,14 @@ export function createLedgerReader(
   }
 
   async function readRecordTransactions(vehicleId: Hex): Promise<Map<number, Hex>> {
-    const events = await client.getContractEvents({
-      ...contract,
-      eventName: "RecordSubmitted",
-      args: { vehicleId },
-      fromBlock: deploymentBlock,
-    });
+    const events = await readLogsSinceDeployment((range) =>
+      client.getContractEvents({
+        ...contract,
+        eventName: "RecordSubmitted",
+        args: { vehicleId },
+        ...range,
+      }),
+    );
     return new Map(
       events.map((event) => [
         uint64.parse(event.args.recordId),
