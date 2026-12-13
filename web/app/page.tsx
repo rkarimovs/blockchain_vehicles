@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { LedgerStats } from "./components/LedgerStats.tsx";
-import { demoVehicles, isLocalMode } from "../lib/serverConfig.ts";
+import { demoFleet, demoVehicles, isLocalMode } from "../lib/serverConfig.ts";
+
+type DemoVehicle = ReturnType<typeof demoVehicles>[number];
 
 export default function HomePage() {
   const vehicles = isLocalMode() ? demoVehicles() : [];
+  const fleet = isLocalMode() ? demoFleet() : [];
   return (
     <>
       <h1 className="text-2xl font-semibold">Look up a vehicle&apos;s history</h1>
@@ -42,23 +45,35 @@ export default function HomePage() {
           <h2 id="demo-vehicles" className="text-lg font-semibold">
             Demo vehicles (synthetic VINs)
           </h2>
-          <ul className="mt-3 divide-y divide-slate-200 rounded border border-slate-200 bg-white">
-            {vehicles.map((vehicle) => (
-              <li key={vehicle.vin} className="flex flex-wrap gap-x-4 px-4 py-2">
-                <Link
-                  href={`/vehicle/${vehicle.vin}`}
-                  className="font-mono text-blue-700 underline"
-                >
-                  {vehicle.vin}
-                </Link>
-                <span className="text-slate-700">
-                  {vehicle.scenarioId}: {vehicle.description}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <VehicleList vehicles={vehicles} />
         </section>
       )}
+
+      {fleet.length > 0 && (
+        <details className="mt-8">
+          <summary className="cursor-pointer text-lg font-semibold">
+            Generated test vehicles ({fleet.length}, loaded with pnpm seed:fleet)
+          </summary>
+          <VehicleList vehicles={fleet} />
+        </details>
+      )}
     </>
+  );
+}
+
+function VehicleList({ vehicles }: { vehicles: DemoVehicle[] }) {
+  return (
+    <ul className="mt-3 divide-y divide-slate-200 rounded border border-slate-200 bg-white">
+      {vehicles.map((vehicle) => (
+        <li key={vehicle.vin} className="flex flex-wrap gap-x-4 px-4 py-2">
+          <Link href={`/vehicle/${vehicle.vin}`} className="font-mono text-blue-700 underline">
+            {vehicle.vin}
+          </Link>
+          <span className="text-slate-700">
+            {vehicle.scenarioId}: {vehicle.description}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

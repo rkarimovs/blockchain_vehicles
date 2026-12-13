@@ -71,3 +71,8 @@ export function devOrganisations(): DevOrganisations {
 export function demoVehicles(): z.infer<typeof demoVehiclesSchema> {
   return loadJsonConfig(join(REPOSITORY_ROOT, "config/demo-vehicles.json"), demoVehiclesSchema);
 }
+
+/** config/demo-fleet.json: the generated test vehicles (pnpm seed:fleet), same format. */
+export function demoFleet(): z.infer<typeof demoVehiclesSchema> {
+  return loadJsonConfig(join(REPOSITORY_ROOT, "config/demo-fleet.json"), demoVehiclesSchema);
+}
