@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { buildMileageChart, CHART_MARGIN, CHART_WIDTH, flagStatus } from "../lib/mileageChart.ts";
+import {
+  buildMileageChart,
+  CHART_HEIGHT,
+  CHART_MARGIN,
+  CHART_WIDTH,
+  flagStatus,
+  pointPosition,
+} from "../lib/mileageChart.ts";
 import { decreaseFlag, history, record } from "./historyFixtures.ts";
 
 const PLOT_RIGHT = CHART_WIDTH - CHART_MARGIN.right;
@@ -115,5 +122,18 @@ describe("flagStatus", () => {
       ),
     );
     expect(chart?.points.map(flagStatus)).toEqual(["resolved", "none"]);
+  });
+});
+
+describe("pointPosition", () => {
+  it("gives a point's place as percentages of the chart, for the hover label over it", () => {
+    const chart = buildMileageChart(history([record(1, 0, { mileage: 10_000 })]));
+    const point = chart?.points[0];
+    expect(point).toBeDefined();
+    if (point === undefined) return;
+    expect(pointPosition(point)).toEqual({
+      leftPercent: (point.x / CHART_WIDTH) * 100,
+      topPercent: (point.y / CHART_HEIGHT) * 100,
+    });
   });
 });

@@ -93,6 +93,14 @@ export function flagStatus(point: ChartPoint): FlagStatus {
   return point.flags.some((flag) => flag.resolution === "None") ? "open" : "resolved";
 }
 
+/**
+ * Where a point sits as percentages of the chart's width and height. The hover labels are HTML laid
+ * over the SVG, and the SVG keeps its aspect ratio, so percentages line them up at any width.
+ */
+export function pointPosition(point: ChartPoint): { leftPercent: number; topPercent: number } {
+  return { leftPercent: (point.x / CHART_WIDTH) * 100, topPercent: (point.y / CHART_HEIGHT) * 100 };
+}
+
 /** The top of the mileage axis: the highest reading rounded up to a readable step. */
 function mileageAxisTop(highestMileage: number): number {
   const rawStep = Math.max(highestMileage, MIN_AXIS_TOP_KM) / MILEAGE_TICK_COUNT;

@@ -78,6 +78,12 @@ For the team to decide:
 - The scenario backend for the baseline can now drive any baseline server (`createBaselineBackend`), not only the throwaway one `startBaseline` creates; the loop that loads and checks the demo vehicles is shared by both seeds.
 - The web app still reads only the ledger; the baseline is read through its API.
 
+## Web finishing touches (13 December 2026)
+
+- The local demo banner is gone; `docs/demo.md` has the presenter say what it said.
+- The mileage chart shows a reading's exact mileage, date, record type and flags as soon as the pointer is on it (plain CSS, no client JavaScript), instead of the slow native SVG tooltip. The label positions have a unit test and the rendered page has the right labels in the right places, but the hover itself has not been tried in a browser here: check it once by hand.
+- After a submission, each open flag on the new record has an "Open flag N in review" button that jumps to that flag on `/review`.
+
 ## In progress
 
 - Nothing; stopped at Gate C. The Besu proposal waits for the team.

@@ -95,7 +95,11 @@ function FlagReviewItem(props: {
       : flagEvidenceSchema.safeParse(contentStore().getJson(flag.evidenceHash));
   const { record, organisation } = entry;
   return (
-    <li className="rounded border border-slate-300 bg-white p-4">
+    // The anchor lets the submission result link straight to this flag; :target highlights it.
+    <li
+      id={`flag-${flag.flagId}`}
+      className="scroll-mt-4 rounded border border-slate-300 bg-white p-4 target:ring-2 target:ring-blue-600"
+    >
       <FlagSummary flag={timelineFlag} />
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-slate-600">Vehicle</dt>

@@ -111,7 +111,17 @@ async function SubmissionResult({ recordId, vin }: { recordId: number; vin: stri
       ) : (
         <div className="mt-2 space-y-2">
           {entry.flags.map((flag) => (
-            <FlagSummary key={flag.flagId} flag={flag} />
+            <div key={flag.flagId}>
+              <FlagSummary flag={flag} />
+              {flag.resolution === "None" && (
+                <Link
+                  href={`/review#flag-${flag.flagId}`}
+                  className="mt-2 inline-block rounded bg-blue-700 px-3 py-1.5 text-sm text-white hover:bg-blue-800"
+                >
+                  Open flag {flag.flagId} in review
+                </Link>
+              )}
+            </div>
           ))}
         </div>
       )}
