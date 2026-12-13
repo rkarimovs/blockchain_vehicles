@@ -2,28 +2,19 @@
 // (scenarios listed in config/demo-vehicles.json) and runs the checker after every step, then
 // checks every vehicle ended up with exactly its expected flags. Exits non-zero on any mismatch.
 // Usage: pnpm contracts:deploy:local && pnpm seed
-import { openContentStore, vehicleHistoryAbi, vehicleHistoryDeployment } from "@vlh/shared";
+import { vehicleHistoryAbi } from "@vlh/shared";
 import { rmSync } from "node:fs";
-import { connectLocalChain } from "./chain.ts";
-import {
-  DATA_PATHS,
-  readChainConfig,
-  readCheckerConfig,
-  readConsortiumIdKey,
-  readDevOrganisations,
-} from "./config.ts";
 import {
   demoScenarios,
   ledgerContext,
   loadDemoVehicles,
   registerDemoOrganisations,
-  type DeploymentSetup,
 } from "./scenarios/environment.ts";
+import { localDeployment } from "./seedTargets.ts";
 
-const chain = await connectLocalChain(readChainConfig());
-const deployment = vehicleHistoryDeployment(chain.chainId);
-const recordCount = await chain.publicClient.readContract({
-  address: deployment.vehicleHistory,
+const setup = await localDeployment();
+const recordCount = await setup.chain.publicClient.readContract({
+  address: setup.contractAddress,
   abi: vehicleHistoryAbi,
   functionName: "recordCount",
 });
@@ -32,17 +23,7 @@ if (recordCount > 0n) {
 }
 
 // A fresh deployment starts with a fresh checker cursor.
-rmSync(DATA_PATHS.checkerStatePath, { force: true });
-const setup: DeploymentSetup = {
-  chain,
-  contractAddress: deployment.vehicleHistory,
-  deploymentBlock: BigInt(deployment.deploymentBlock),
-  organisations: readDevOrganisations(),
-  store: openContentStore(DATA_PATHS.storeDirectory),
-  consortiumIdKey: readConsortiumIdKey(),
-  checkerConfig: readCheckerConfig(),
-  checkerStatePath: DATA_PATHS.checkerStatePath,
-};
+rmSync(setup.checkerStatePath, { force: true });
 await registerDemoOrganisations(setup);
 console.log(`Registered ${setup.organisations.organisations.length} organisations.`);
 
