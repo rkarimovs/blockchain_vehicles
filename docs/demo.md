@@ -23,7 +23,7 @@ pnpm checker
 pnpm web
 ```
 
-Open http://localhost:3000. To reset the demo afterwards, restart Anvil (`docker compose restart anvil`) and run the deploy and seed commands again.
+Open http://localhost:3000. Have the demo password ready: `DEMO_PASSWORD` in `.env`. To reset the demo afterwards, restart Anvil (`docker compose restart anvil`) and run the deploy and seed commands again.
 
 To run the whole demo on the four Besu validators instead of Anvil (proposal, [ADR-0008](adr/0008-local-besu-network.md)), follow the Besu section of the README before seeding. Everything below works the same; step 9 then becomes part of the demo.
 
@@ -56,22 +56,22 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 
 ## 5. Live: a submission, the checker and a review (4:30–7:00)
 
-1. **Submit a record** page. In **Act as**, choose **Nordic Demo Motors (backend)** and press **Switch**. Open the **Connected-car reading** form (click its title) and fill it in:
+1. **Log in** (top right) as **Nordic Demo Motors (backend)** with the demo password. The **Submit a record** page opens with that organisation's forms. Open the **Connected-car reading** form (click its title) and fill it in:
    - VIN `ZZZDEM00LV0000099`
    - event date and time ten days ago
    - mileage `95000`
 
    Submit. The result says the record was stored and no flag was raised by the contract.
 
-2. In **Act as**, choose **Garage Alfa Riga** and press **Switch**. Open the **Service** form and fill it in for the same VIN:
+2. **Log out**, then log in as **Garage Alfa Riga**. Open the **Service** form and fill it in for the same VIN:
    - event date and time today
    - mileage `60000`
    - tick one work item, for example the oil change
 
-   Submit. The result shows a **Mileage decrease** flag, raised by the contract, with the **Cross-border** badge (German manufacturer, Latvian garage).
+   Submit. The result shows a **Mileage decrease** flag, raised by the contract, with the **Cross-border** badge (German manufacturer, Latvian garage), and an **Open flag … in review** button.
 
 3. Open the vehicle (search for the VIN). The service record shows that flag. Within a few seconds the checker adds **Possible unit error (miles entered as km)**: 60,000 miles is about 96,560 km, which would fit the earlier reading. Its **Evidence** link opens the checker's reasoning. Reload if it has not appeared yet.
-4. **Review flags** page. Both flags are listed with the flagged record and the previous reading. Resolve each one: choose **Unit error**, add a short note, and press **Resolve flag**.
+4. Log out, log in as **Review Desk**, and the **Review flags** page opens. Both flags are listed with the flagged record and the previous reading. Resolve each one: choose **Unit error**, add a short note, and press **Resolve flag**.
 5. Back on the vehicle page, both flags show **Resolved: Unit error**, with the time and a link to the reviewer's note. Nothing was deleted.
 
 ## 6. Documents off-chain, hashes on-chain (7:00–8:00)
@@ -83,9 +83,9 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 
 ## 7. Governance and limits (8:00–9:00)
 
-- **Admin** page: register, deactivate, pause.
-  - Pause, then try any submission: it is refused with a plain message, but reads still work.
-  - Unpause.
+- Log in as **Consortium admin**; the **Admin** page opens: register, deactivate, pause.
+  - Pause. Log in as any organisation and try a submission: it is refused with a plain message, but reads still work.
+  - Log back in as the admin and unpause.
 - **ZZZDEM00S80000008** (S8): the admin registered itself as a garage and submitted a record. It shows the admin's own address and name, so the record is attributable. No function can edit or delete a record (rule G3).
 
 ## 8. The comparison (9:00–10:00)
