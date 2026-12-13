@@ -1,24 +1,24 @@
 # PROGRESS
 
-Last updated: 11 December 2026.
+Last updated: 13 December 2026.
 
 ## Status
 
-| Phase                  | State                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| 1 Foundation           | Done, branch `phase-1-foundation` (pushed, no PR yet)                                  |
-| 2 Contract             | Done, branch `phase-2-contract` (pushed, no PR yet)                                    |
-| Gate A                 | Confirmed 6 December 2026                                                              |
-| 3 Off-chain            | Done, branch `phase-3-offchain` (pushed, no PR yet)                                    |
-| 4 Web                  | Done, branch `phase-4-web` (pushed, no PR yet)                                         |
-| 5 Scenarios            | Done, branch `phase-5-scenarios` (pushed, no PR yet)                                   |
-| Gate B                 | Confirmed 6 December 2026                                                              |
-| 6 Baseline             | Done, branch `phase-6-baseline` (pushed, no PR yet)                                    |
-| 7 Docs                 | Done, branch `phase-7-docs` (pushed, no PR yet)                                        |
-| Gate C                 | Waiting for the humans' review of docs and comparison                                  |
-| Besu network           | Proposal on branch `besu-network` (local, not pushed); ADR-0008 for the team to accept |
-| Stretch: mileage chart | Done, branch `feat/mileage-chart`, PR #8                                               |
-| Web extras             | Done, branch `feat/mileage-chart`, PR #8                                               |
+| Phase                          | State                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| 1 Foundation                   | Done, PR #1 (merged 11 December 2026)                                                     |
+| 2 Contract                     | Done, PR #2 (merged 11 December 2026)                                                     |
+| Gate A                         | Confirmed 6 December 2026                                                                 |
+| 3 Off-chain                    | Done, PR #3 (merged 11 December 2026)                                                     |
+| 4 Web                          | Done, PR #4 (merged 11 December 2026)                                                     |
+| 5 Scenarios                    | Done, PR #5 (merged 11 December 2026)                                                     |
+| Gate B                         | Confirmed 6 December 2026                                                                 |
+| 6 Baseline                     | Done, PR #6 (merged 11 December 2026)                                                     |
+| 7 Docs                         | Done, PR #7 (merged 11 December 2026)                                                     |
+| Gate C                         | Waiting for the humans' review of docs and comparison                                     |
+| Stretch: mileage chart, extras | Done, PR #8 (merged 11 December 2026)                                                     |
+| Besu network                   | Merged, PR #9 (11 December 2026); ADR-0008 is still a proposal for the team to accept     |
+| Finishing work                 | PRs #10–#16 (13 December 2026): log ranges, baseline seed, login, restricted pages, fleet |
 
 ## Done
 
@@ -50,7 +50,7 @@ Last updated: 11 December 2026.
 
 ## Besu network (proposal, 11 December 2026)
 
-Feedback said the blockchain was "still local": Anvil is one node its operator can rewrite. Branch `besu-network` (from `phase-7-docs`) adds a local four-validator Besu network next to Anvil. It is a proposal the team has not discussed yet, so it stays on its own branch until the team agrees.
+Feedback said the blockchain was "still local": Anvil is one node its operator can rewrite. Branch `besu-network` (from `phase-7-docs`) adds a local four-validator Besu network next to Anvil. It was merged as PR #9 so everyone can run it; ADR-0008 stays a proposal until the team accepts it.
 
 - Verified first on a fresh machine (11 December), before any change: 114 contract tests, 139 unit tests, 30 integration tests, seed, 12/12 scenarios and the comparison all pass on Anvil.
 - `docker compose --profile besu up -d`: four Besu 26.11.3 validators, QBFT, one-second blocks, zero base fee, chain ID 1337, static peers on a private Docker network, RPC on 127.0.0.1:8546–8549. Genesis and validator keys are generated at first start (`config/besu/init.sh`), so no node key is in git. Anvil is unchanged and still the default.
@@ -109,6 +109,12 @@ For the team to decide:
 - `scripts/seedTargets.ts` now holds the setup the three seed scripts share (the local deployment, the running baseline).
 - Loaded on Anvil, on the local Besu network and into the baseline: all 30 vehicles with exactly their expected flags.
 
+## Finishing touches (13 December 2026)
+
+- The home page search takes a VIN or a vehicle ID (`0x…`), so a vehicle met only by its ID (in a flag link, the review queue or a baseline read) can be looked up again. Both go through `parseVehiclePath`, like the vehicle page itself.
+- The checker's evidence opens in a pop-up in words (rule, records and values compared, result, whether the organisations are in different countries, checker version) instead of as raw JSON. It shares one pop-up component with the reviewer note; both readers of stored flag documents live in `web/lib/storedDocuments.ts`. The review page no longer repeats the evidence in its own line, since each review item's flag has the same Evidence button.
+- This file: the status table now names the merged pull requests, and the stale notes about `gh` and CI not running are gone.
+
 ## In progress
 
 - Nothing; stopped at Gate C. The Besu proposal waits for the team.
@@ -127,13 +133,11 @@ For the team to decide:
 
 ## Issues
 
-- `gh` (GitHub CLI) is not installed, so pull requests cannot be opened and CI results cannot be read from here. Phase branches are pushed; the humans open the PRs. CI has not yet run on GitHub.
-- The workflow triggers on pull requests and pushes to `main`, so pushing a phase branch alone does not run CI.
 - The web signing routes (`/api/records`, `/api/flags/resolve`, `/api/admin`, `/api/verify`) have no automated tests against a chain; they use the demo deployment address from `packages/shared`, and a test would change the demo data. They were checked by hand on 6 December 2026 (browser and curl: submission with an on-chain flag, resolution, pause and paused submission, correction by another garage, original and altered S9 invoice, cross-site post refused with 403). The logic they call (form parsing, call encoding, reader) has unit and integration tests.
 - CI generates a throwaway `CONSORTIUM_ID_KEY` per run for the seed step, so no key is stored in git or in repository secrets.
 - The PlantUML diagrams and the Mermaid diagrams in `docs/architecture.md` have not been rendered here: PlantUML is not installed, and rendering through an online service would send the files out. They were written against the code and should be rendered once (see `docs/diagrams/README.md`) before they go into the paper.
 - Slither is not in CI; it is installed with pip, outside the pinned toolchain (ADR-0007).
-- The mileage chart and the web extras were checked with unit tests, `next build` and a static render of the components with sample data, not against a seeded chain: Docker was not running and Foundry is not installed on that machine. Check it once on the demo chain (`/vehicle/<demo VIN>`).
+- The mileage chart, its hover labels and the pop-ups (reviewer note, checker evidence) were checked in the HTML the web app serves on the seeded Besu chain, not clicked in a browser. Click through one vehicle page before the demo.
 
 ## Deviations from the spec and assumptions
 
