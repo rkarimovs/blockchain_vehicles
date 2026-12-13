@@ -31,7 +31,7 @@ Have `docs/demo-files/invoice-s9-original.txt` and `docs/demo-files/invoice-s9-a
 
 ## 1. The problem and the idea (0:00–1:00)
 
-- Home page. The banner says this is a local chain with synthetic data, and that the server signs with demo keys; in a real deployment each organisation signs with its own key.
+- Home page. Say that this is a local chain with synthetic data, and that the server signs with demo keys; in a real deployment each organisation signs with its own key.
 - Say: a car's history is spread across manufacturers, garages, inspection centres, insurers and national registers. Here each of them reports records to one shared ledger. The ledger shows **who reported what and when**; it cannot show that a reading is true. Suspicious records are flagged, not rejected.
 
 ## 2. A clean history (1:00–2:00)
