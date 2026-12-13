@@ -1,5 +1,6 @@
-// Everything the seed and the scenario runner share: registering the demo organisations, the
-// checker and reader for a deployment, and running one scenario with its flag comparison.
+// Everything the seeds and the scenario runner share: registering the demo organisations, the
+// checker and reader for a deployment, running one scenario with its flag comparison, and loading
+// the demo vehicles.
 import { createChecker } from "@vlh/checker";
 import {
   createLedgerReader,
@@ -13,10 +14,12 @@ import {
 import { deployVehicleHistory } from "@vlh/shared/artifact";
 import type { Address } from "viem";
 import type { LocalChain } from "../chain.ts";
+import { demoScenarioIds } from "../config.ts";
 import type { ScenarioBackend } from "./backend.ts";
 import { runScenario, type ExecutionContext, type ScenarioRun } from "./executor.ts";
 import { createLedgerBackend, type LedgerBackendOptions } from "./ledgerBackend.ts";
 import { actualFlags, compareFlags, type ActualFlag } from "./expectations.ts";
+import { ALL_SCENARIOS } from "./index.ts";
 import type { Scenario } from "./types.ts";
 
 /** One deployment prepared for scenarios. */
@@ -151,4 +154,35 @@ export async function runAndCheck(
     recordCount: history.records.length,
     problems: compareFlags(scenario, flags),
   };
+}
+
+/** The scenarios of the demo vehicles in config/demo-vehicles.json, in that order. */
+export function demoScenarios(): Scenario[] {
+  return demoScenarioIds().map((scenarioId) => {
+    const scenario = ALL_SCENARIOS.find((candidate) => candidate.id === scenarioId);
+    if (scenario === undefined) throw new Error(`No scenario defined for ${scenarioId}.`);
+    return scenario;
+  });
+}
+
+/**
+ * Loads each scenario's vehicle in `context` and prints one line per vehicle. Returns how many
+ * vehicles did not end up with exactly their expected flags.
+ */
+export async function loadDemoVehicles(
+  scenarios: Scenario[],
+  context: ExecutionContext,
+): Promise<number> {
+  let failures = 0;
+  for (const scenario of scenarios) {
+    const result = await runAndCheck(scenario, context);
+    if (result.problems.length > 0) failures += 1;
+    const status = result.problems.length === 0 ? "ok  " : "FAIL";
+    console.log(
+      `${status} ${scenario.id.padEnd(4)} ${String(result.recordCount).padStart(2)} records, ` +
+        `${result.flags.length} flags  ${scenario.title}`,
+    );
+    for (const problem of result.problems) console.log(`       ${problem}`);
+  }
+  return failures;
 }

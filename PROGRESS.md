@@ -72,6 +72,12 @@ For the team to decide:
 3. Whether CI should also run the scenarios on Besu (about 4 minutes more per run).
 4. How to merge: `besu-network` sits on top of `phase-7-docs`, so it can be merged after the phase branches.
 
+## Baseline demo data (13 December 2026)
+
+- `pnpm seed:baseline` loads the demo vehicles into the running baseline service through its API, with the keys from `data/baseline-keys.json`, and checks each vehicle's flags, like `pnpm seed` does on the ledger. It uses the same scenarios and the same vehicle IDs, so both systems hold the same histories: 9 vehicles, 44 records, 8 flags. S8 is skipped: it tests contract mechanics (grantRole versus registration) the baseline does not have. A second run is refused, so vehicles are not loaded twice.
+- The scenario backend for the baseline can now drive any baseline server (`createBaselineBackend`), not only the throwaway one `startBaseline` creates; the loop that loads and checks the demo vehicles is shared by both seeds.
+- The web app still reads only the ledger; the baseline is read through its API.
+
 ## In progress
 
 - Nothing; stopped at Gate C. The Besu proposal waits for the team.
