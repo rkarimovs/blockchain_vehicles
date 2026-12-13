@@ -1,6 +1,5 @@
 import {
   deriveReadings,
-  flagEvidenceSchema,
   previousReadingInEpoch,
   RESOLUTIONS,
   type LedgerFlag,
@@ -12,7 +11,7 @@ import { FlagSummary } from "../components/FlagSummary.tsx";
 import { LoginRequired } from "../components/LoginRequired.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { formatKm, formatTime, RECORD_TYPE_LABELS, RESOLUTION_LABELS } from "../../lib/labels.ts";
-import { connectLedger, contentStore } from "../../lib/ledger.ts";
+import { connectLedger } from "../../lib/ledger.ts";
 import { canResolveFlags, currentLogin } from "../../lib/login.ts";
 import { vehicleLink } from "../../lib/vehiclePath.ts";
 import { buildTimeline } from "../../lib/timeline.ts";
@@ -71,10 +70,6 @@ function FlagReviewItem({ flag, history }: { flag: LedgerFlag; history: VehicleH
   const timelineFlag = entry?.flags.find((candidate) => candidate.flagId === flag.flagId);
   if (entry === undefined || timelineFlag === undefined) return null;
   const previous = previousReadingInEpoch(deriveReadings(history), flag.recordId);
-  const evidence =
-    flag.evidenceHash === null
-      ? undefined
-      : flagEvidenceSchema.safeParse(contentStore().getJson(flag.evidenceHash));
   const { record, organisation } = entry;
   return (
     <li className="rounded border border-slate-300 bg-white p-4">
@@ -100,20 +95,6 @@ function FlagReviewItem({ flag, history }: { flag: LedgerFlag; history: VehicleH
                 "an unregistered account"
               }`}
         </dd>
-        {evidence !== undefined && (
-          <>
-            <dt className="text-slate-600">Checker evidence</dt>
-            <dd>
-              {evidence.success
-                ? `Rule ${evidence.data.rule}: records ${evidence.data.recordIds.join(", ")}, values ${evidence.data.values
-                    .map((value) => formatKm(value))
-                    .join(
-                      " → ",
-                    )}, computed ${evidence.data.computed} (checker ${evidence.data.checkerVersion})`
-                : "The evidence document is missing or not in the expected format."}
-            </dd>
-          </>
-        )}
       </dl>
       <form
         action="/api/flags/resolve"
