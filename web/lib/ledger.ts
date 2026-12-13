@@ -13,6 +13,7 @@ import type { Address, Hex, PublicClient } from "viem";
 import {
   chainSettings,
   consortiumIdKey,
+  demoFleet,
   demoVehicles,
   isLocalMode,
   storeDirectory,
@@ -51,5 +52,6 @@ export function vehicleIdOf(vin: string): Hex {
 /** Demo VIN for each vehicle ID, so local pages can link flags to vehicle pages. */
 export function demoVinsByVehicleId(): Map<Hex, string> {
   if (!isLocalMode()) return new Map();
-  return new Map(demoVehicles().map((vehicle) => [vehicleIdOf(vehicle.vin), vehicle.vin]));
+  const vehicles = [...demoVehicles(), ...demoFleet()];
+  return new Map(vehicles.map((vehicle) => [vehicleIdOf(vehicle.vin), vehicle.vin]));
 }

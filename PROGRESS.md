@@ -101,6 +101,14 @@ For the team to decide:
 - The reviewer's note opens in a pop-up (the browser's `popover` attribute, no client JavaScript) instead of as the raw stored JSON. The note's format is now one zod schema in `packages/shared` (`resolutionNoteSchema`), used by both writers (web app, scenario runner) and checked when read. The pop-up was checked in the rendered HTML, not clicked in a browser here.
 - Checked end to end on Anvil (20 checks: page access per account, header links, flag links and anchors, resolution message, vehicle page by ID); the earlier 26 login checks still pass.
 
+## Generated test fleet (13 December 2026)
+
+- `pnpm seed:fleet` loads 30 generated vehicles (F01 to F30, VINs `ZZZFLT00F…`) on the deployment, or with `--baseline` into the running baseline, and checks each vehicle's flags like `pnpm seed`. Vehicles already loaded are skipped, so it can run again.
+- `scripts/fleet` builds them from a fixed seed: each vehicle drives at a normal rate and goes through one or two episodes based on the SPEC.md §9 scenarios (rollback at home or on import, a rollback that fits as miles, honest and suspicious replacements, typing errors, miles entered as km, late records, implausible jumps, quiet corrections) with random dates, mileages and organisations. The fleet carries 26 flags of four reasons; 10 are resolved with a note and 16 stay open for the review queue.
+- The generator writes `config/demo-fleet.json` (VIN and description per vehicle, the same format as `config/demo-vehicles.json`, whose ID pattern now also accepts `F`). The home page lists the fleet in a collapsed section, and flag links reach those vehicles by VIN too. CI loads the fleet after the seed and fails if the committed file differs from the generator's.
+- `scripts/seedTargets.ts` now holds the setup the three seed scripts share (the local deployment, the running baseline).
+- Loaded on Anvil, on the local Besu network and into the baseline: all 30 vehicles with exactly their expected flags.
+
 ## In progress
 
 - Nothing; stopped at Gate C. The Besu proposal waits for the team.

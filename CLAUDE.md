@@ -103,6 +103,7 @@ pnpm checker                        # run the consistency checker loop
 pnpm web                            # Next.js dev server on http://localhost:3000 (needs a seeded deploy)
 pnpm baseline                       # shared-database service on 127.0.0.1:4000 (first start writes data/baseline-keys.json)
 pnpm seed:baseline                  # with the baseline running: load the demo vehicles into it, check flags
+pnpm seed:fleet                     # after seed, with the checker stopped: load 30 generated test vehicles (--baseline: into the baseline)
 pnpm scenarios                      # run all scenarios on fresh deployments, write docs/scenarios.md
 pnpm tamper                         # operator tampering demo on the baseline and the ledger (ledger half needs Anvil)
 pnpm compare                        # ledger vs database: docs/comparison.md on Anvil, docs/comparison-besu.md on Besu (needs forge)

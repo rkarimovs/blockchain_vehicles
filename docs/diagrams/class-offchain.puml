@@ -145,6 +145,13 @@ package "scripts/scenarios" {
   }
 }
 
+package "scripts/fleet" {
+  class generate <<module>> {
+    generateFleet(organisations) : FleetVehicle[]
+    fleetVehicles(fleet) : DemoVehicles
+  }
+}
+
 VehicleHistory "1" *-- "0..*" LedgerRecord
 VehicleHistory "1" *-- "0..*" LedgerFlag
 VehicleHistory "1" o-- "0..*" OrganisationInfo
@@ -165,4 +172,5 @@ LedgerBackend ..> LedgerReader : uses
 LedgerBackend ..> Checker : afterStep
 BaselineBackend ..> BaselineService : HTTP (Fastify)
 Scenario ..> ScenarioBackend : runScenario(scenario, context)
+generate ..> Scenario : builds 30 seeded scenarios
 @enduml

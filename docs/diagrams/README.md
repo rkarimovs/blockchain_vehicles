@@ -8,7 +8,7 @@ PlantUML sources for the diagrams the course asks for. They are drawn from the c
 | `sequence-submission.puml` | Sequence | A garage submits a record through the web app; the contract applies the rules; the checker evaluates the record afterwards |
 | `sequence-review.puml`     | Sequence | The review desk reads an open flag with its evidence and resolves it                                                       |
 | `class-contract.puml`      | Class    | `VehicleHistory`, its interface, OpenZeppelin bases, structs and enums                                                     |
-| `class-offchain.puml`      | Class    | The TypeScript domain types, reader, store, checker, baseline service and scenario backends                                |
+| `class-offchain.puml`      | Class    | The TypeScript domain types, reader, store, checker, baseline service, scenario backends and fleet generator               |
 
 [architecture.md](../architecture.md) has Mermaid versions of the component and sequence diagrams, which GitHub renders inline.
 

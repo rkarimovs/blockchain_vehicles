@@ -11,7 +11,10 @@ docker compose up -d anvil
 pnpm contracts:build
 pnpm contracts:deploy:local
 pnpm seed
+pnpm seed:fleet
 ```
+
+`pnpm seed:fleet` is optional: it adds 30 generated vehicles, listed on the home page under "Generated test vehicles", so the review queue and the ledger look lived-in. The demo steps below use only the ten demo vehicles.
 
 Then start these two, each in its own terminal, and leave them running:
 

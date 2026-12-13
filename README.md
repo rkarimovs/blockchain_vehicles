@@ -64,6 +64,8 @@ pnpm seed
 
 The seed registers ten demo organisations and loads ten demo vehicles. It ends with "All demo vehicles loaded with their expected flags."
 
+For more test data, `pnpm seed:fleet` then loads 30 generated vehicles (F01 to F30): clean histories, rollbacks at home and on import, honest and suspicious odometer replacements, typing and unit errors, late records and implausible jumps, some flags resolved and some open. It runs its own checker, so run it before starting `pnpm checker`. The home page lists them under "Generated test vehicles".
+
 Then start the checker and the web app, each in its own terminal:
 
 ```bash
@@ -124,6 +126,7 @@ All four validators run on one computer, so this shows the mechanism, not indepe
 | `pnpm scenarios`                                   | Runs every scenario from SPEC.md §9 on fresh deployments and writes `docs/scenarios.md`                                                                                                                                                       |
 | `pnpm baseline`                                    | Starts the shared-database service on http://127.0.0.1:4000; the first start writes demo API keys to `data/baseline-keys.json`                                                                                                                |
 | `pnpm seed:baseline`                               | With the baseline running, loads the demo vehicles into it (all but S8, which tests contract mechanics) and checks their flags. Read one with `curl http://127.0.0.1:4000/vehicles/<vehicle ID>/history`, the ID from `pnpm vehicle-id <VIN>` |
+| `pnpm seed:fleet`                                  | Loads the 30 generated test vehicles (`scripts/fleet`) on the deployment, skipping any already loaded, and checks their flags; `--baseline` loads them into the running baseline instead                                                      |
 | `pnpm tamper`                                      | Shows what an operator can change in each system, and what traces remain                                                                                                                                                                      |
 | `pnpm compare`                                     | Runs the comparison (scenarios on both systems, latency, gas, storage, code size, tamper test) and writes `docs/comparison.md` (Anvil) or `docs/comparison-besu.md` (Besu)                                                                    |
 | `pnpm besu:status`                                 | Shows whether the running Besu validators agree on the latest blocks                                                                                                                                                                          |

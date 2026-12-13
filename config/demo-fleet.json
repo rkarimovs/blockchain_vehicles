@@ -1,0 +1,152 @@
+[
+  {
+    "scenarioId": "F01",
+    "vin": "ZZZFLT00F01992241",
+    "description": "Typed 337,770 km, corrected (open); 8 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F02",
+    "vin": "ZZZFLT00F02741597",
+    "description": "Miles entered as km, corrected (open); 15 records; 2 flags, 2 open."
+  },
+  {
+    "scenarioId": "F03",
+    "vin": "ZZZFLT00F03140843",
+    "description": "Replacement states 28,591 km after 42,598 km (replacement accepted); 8 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F04",
+    "vin": "ZZZFLT00F04113925",
+    "description": "13 records; no flags."
+  },
+  {
+    "scenarioId": "F05",
+    "vin": "ZZZFLT00F05827769",
+    "description": "Moved DE → LV; 39,038 → 16,136 km (open); 11 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F06",
+    "vin": "ZZZFLT00F06763281",
+    "description": "70,511 → 31,294 km (open); 11 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F07",
+    "vin": "ZZZFLT00F07903156",
+    "description": "A reading corrected by its submitter; 10 records; no flags."
+  },
+  {
+    "scenarioId": "F08",
+    "vin": "ZZZFLT00F08868255",
+    "description": "10 records; no flags."
+  },
+  {
+    "scenarioId": "F09",
+    "vin": "ZZZFLT00F09190489",
+    "description": "Odometer replaced with a used one; 12 records; no flags."
+  },
+  {
+    "scenarioId": "F10",
+    "vin": "ZZZFLT00F10279001",
+    "description": "Moved DE → LV; 12 records; no flags."
+  },
+  {
+    "scenarioId": "F11",
+    "vin": "ZZZFLT00F11228041",
+    "description": "Moved DE → LV; replacement states 29,411 km after 48,874 km (open); 10 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F12",
+    "vin": "ZZZFLT00F12562462",
+    "description": "Typed 540,550 km, corrected (typing error); moved DE → LV; 62,282 → 30,179 km (open); 10 records; 2 flags, 1 open."
+  },
+  {
+    "scenarioId": "F13",
+    "vin": "ZZZFLT00F13651658",
+    "description": "+14,145 km in 6 days (open); 7 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F14",
+    "vin": "ZZZFLT00F14764239",
+    "description": "42,091 → 20,657 km (fraud confirmed); 14 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F15",
+    "vin": "ZZZFLT00F15216341",
+    "description": "58,647 → 32,056 km (fraud confirmed); 52,508 → 27,075 km (fraud confirmed); 9 records; 2 flags, 0 open."
+  },
+  {
+    "scenarioId": "F16",
+    "vin": "ZZZFLT00F16735554",
+    "description": "Moved LV → DE; 50,285 → 22,349 km (open); 11 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F17",
+    "vin": "ZZZFLT00F17984392",
+    "description": "11 records; no flags."
+  },
+  {
+    "scenarioId": "F18",
+    "vin": "ZZZFLT00F18776382",
+    "description": "Moved DE → LV; 69,865 → 35,219 km (open); 12 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F19",
+    "vin": "ZZZFLT00F19502296",
+    "description": "5 records; no flags."
+  },
+  {
+    "scenarioId": "F20",
+    "vin": "ZZZFLT00F20372221",
+    "description": "Odometer replaced; 15,137 → 6,063 km (fraud confirmed); 9 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F21",
+    "vin": "ZZZFLT00F21427472",
+    "description": "Moved LV → DE; 11 records; no flags."
+  },
+  {
+    "scenarioId": "F22",
+    "vin": "ZZZFLT00F22859490",
+    "description": "Late record of 23,283 km (open); 11 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F23",
+    "vin": "ZZZFLT00F23924821",
+    "description": "Odometer replaced; 10 records; no flags."
+  },
+  {
+    "scenarioId": "F24",
+    "vin": "ZZZFLT00F24697013",
+    "description": "+55,692 km in 25 days (fraud confirmed); 8 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F25",
+    "vin": "ZZZFLT00F25106984",
+    "description": "76,440 → 37,536 km (fraud confirmed); 12 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F26",
+    "vin": "ZZZFLT00F26039165",
+    "description": "Miles entered as km (open); 9 records; 2 flags, 2 open."
+  },
+  {
+    "scenarioId": "F27",
+    "vin": "ZZZFLT00F27675260",
+    "description": "40,755 → 27,012 km, fits as miles (open); 9 records; 2 flags, 2 open."
+  },
+  {
+    "scenarioId": "F28",
+    "vin": "ZZZFLT00F28507141",
+    "description": "Late record of 28,151 km (dismissed); 10 records; 1 flag, 0 open."
+  },
+  {
+    "scenarioId": "F29",
+    "vin": "ZZZFLT00F29787192",
+    "description": "Replacement states 34,852 km after 51,945 km (open); 9 records; 1 flag, 1 open."
+  },
+  {
+    "scenarioId": "F30",
+    "vin": "ZZZFLT00F30402680",
+    "description": "Typed 661,570 km, corrected (typing error); 10 records; 1 flag, 0 open."
+  }
+]
