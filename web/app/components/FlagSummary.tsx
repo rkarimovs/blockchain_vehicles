@@ -1,5 +1,7 @@
 import { FLAG_REASON_LABELS, formatTime, RESOLUTION_LABELS } from "../../lib/labels.ts";
 import type { TimelineFlag } from "../../lib/timeline.ts";
+import { OrganisationLabel } from "./OrganisationLabel.tsx";
+import { ReviewerNote } from "./ReviewerNote.tsx";
 
 /** A flag with its reason, who raised it and its status, in text as well as colour. */
 export function FlagSummary({ flag }: { flag: TimelineFlag }) {
@@ -32,15 +34,20 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
             </a>
           </>
         )}
-        {flag.resolutionNoteHash !== null && flag.resolvedAt !== null && (
-          <>
-            {flag.evidenceHash !== null && "."} Resolved on {formatTime(flag.resolvedAt)}.{" "}
-            <a className="text-blue-700 underline" href={`/api/store/${flag.resolutionNoteHash}`}>
-              Reviewer note
-            </a>
-          </>
-        )}
       </p>
+      {flag.resolvedAt !== null && flag.resolvedBy !== null && (
+        <p className="text-slate-700">
+          Resolved on {formatTime(flag.resolvedAt)} by{" "}
+          <OrganisationLabel organisation={flag.resolver} />, account{" "}
+          <code className="text-xs break-all">{flag.resolvedBy}</code>.
+          {flag.resolutionNoteHash !== null && (
+            <>
+              {" "}
+              <ReviewerNote flagId={flag.flagId} noteHash={flag.resolutionNoteHash} />
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

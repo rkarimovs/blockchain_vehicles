@@ -298,12 +298,12 @@ Next.js App Router, server components where possible, Tailwind CSS. Plain, factu
 | Page | Purpose |
 | --- | --- |
 | `/` | Search by VIN. In local mode, list the demo vehicles with a one-line description each. |
-| `/vehicle/[vin]` | History timeline in `eventTime` order: date, type, reporting organisation (name, country, role), mileage, epoch markers at odometer replacements, corrections linked to originals (original shown as superseded), flags with status, reason and resolution. A "ledger details" panel per record shows record ID, transaction hash and submitter address. Each record with a document has a "verify document" action. |
-| `/login` | In local mode, log in as the consortium admin or a demo organisation with the demo password (ADR-0009). Reading pages need no login. |
-| `/submit` | Organisation portal for the logged-in organisation. One form per allowed record type; optional file upload; shows the resulting record and any flag, with a link to each open flag on `/review`. |
-| `/review` | Open flags with evidence and the records involved; a logged-in reviewer resolves them with a resolution and a short note. |
+| `/vehicle/[vehicle]` | Opens by VIN (search, submission result) or by vehicle ID (links from flags; then no VIN is shown, since none is stored). History timeline in `eventTime` order: date, type, reporting organisation (name, country, role), mileage, epoch markers at odometer replacements, corrections linked to originals (original shown as superseded), flags with status, reason and resolution, and for a resolved flag the organisation and account that resolved it. A "ledger details" panel per record shows record ID, transaction hash and submitter address. Each record with a document has a "verify document" action. |
+| `/login` | In local mode, log in as the consortium admin or a demo organisation with the demo password (ADR-0009). Search, vehicle histories and document checks need no login. |
+| `/submit` | Organisation portal for the logged-in organisation. One form per allowed record type; optional file upload; shows the resulting record and any flag, with a link to each flag on the vehicle page. |
+| `/review` | Only for the logged-in review desk. Open flags with evidence, the records involved and the vehicle ID linking to the vehicle page; resolve with a resolution and a short note. After resolving, shows the flag with its decision, who resolved it, and a link to the vehicle. |
 | `/verify` | Upload a document and check it against a record's `documentHash`. |
-| `/admin` | Organisations read from the chain; the logged-in admin registers or deactivates them and pauses or unpauses. |
+| `/admin` | Only for the logged-in consortium admin. Organisations read from the chain; register or deactivate them; pause or unpause (the emergency stop, G2). |
 | `/business` (stretch) | Run a paid query and show the credited contributors. |
 
 **Local signing:** in local mode, API routes sign transactions with the logged-in account's Anvil dev key (the organisations' indices come from `config/orgs.dev.json`; ADR-0009). Document in `docs/architecture.md` that in a real deployment each organisation signs with its own wallet or HSM. On any non-local chain login and server-side signing are disabled.

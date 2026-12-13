@@ -13,6 +13,8 @@ import {
 export interface TimelineFlag extends LedgerFlag {
   /** Cross-border badge; only decreases can be cross-border. */
   crossBorder: boolean;
+  /** Registry entry of the account that resolved the flag; undefined while open. */
+  resolver: OrganisationInfo | undefined;
 }
 
 /** One record on the timeline. */
@@ -49,6 +51,10 @@ export function buildTimeline(history: VehicleHistory): TimelineEntry[] {
           ...flag,
           crossBorder:
             flag.reason === "MileageDecrease" && isCrossBorderDecrease(history, flag.recordId),
+          resolver:
+            flag.resolvedBy === null
+              ? undefined
+              : history.organisations[flag.resolvedBy.toLowerCase()],
         })),
       supersededBy: latestCorrection.get(record.recordId) ?? null,
       correctionOf: record.correctsRecordId === 0 ? null : record.correctsRecordId,

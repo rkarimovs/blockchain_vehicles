@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { currentLogin, loginAccounts, type LoginAccount } from "../lib/login.ts";
+import {
+  canResolveFlags,
+  currentLogin,
+  isAdmin,
+  loginAccounts,
+  type LoginAccount,
+} from "../lib/login.ts";
 import "flag-icons/css/flag-icons.min.css";
 import "./globals.css";
 
@@ -15,13 +21,14 @@ export const metadata: Metadata = {
     "Who reported what about a vehicle, and when. A course prototype with synthetic data.",
 };
 
-const NAVIGATION = [
+/** Header links; review and admin appear only to the one account that may use them. */
+const NAVIGATION: { href: string; label: string; shownTo?: (login: LoginAccount) => boolean }[] = [
   { href: "/", label: "Search" },
   { href: "/submit", label: "Submit a record" },
-  { href: "/review", label: "Review flags" },
+  { href: "/review", label: "Review flags", shownTo: canResolveFlags },
   { href: "/verify", label: "Check a document" },
-  { href: "/admin", label: "Admin" },
-] as const;
+  { href: "/admin", label: "Admin", shownTo: isAdmin },
+];
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const login = await currentLogin();
@@ -37,7 +44,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               Vehicle lifecycle history
             </Link>
             <ul className="flex flex-wrap gap-4 text-sm">
-              {NAVIGATION.map((item) => (
+              {NAVIGATION.filter(
+                (item) =>
+                  item.shownTo === undefined || (login !== undefined && item.shownTo(login)),
+              ).map((item) => (
                 <li key={item.href}>
                   <Link href={item.href} className="text-blue-700 hover:underline">
                     {item.label}

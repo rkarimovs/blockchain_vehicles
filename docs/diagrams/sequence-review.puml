@@ -11,7 +11,8 @@ participant "Content store\n(store.ts)" as Store
 participant "API route\nPOST /api/flags/resolve" as Route
 participant "VehicleHistory\ncontract" as Contract
 
-Desk -> Page : open the review queue
+Desk -> Page : open the review queue (logged in as the review desk)
+Page -> Page : canResolveFlags(currentLogin()),\notherwise "log in as the review desk"
 Page -> Reader : readAllFlags()
 Reader -> Contract : flagCount(), getFlag(id)
 Page -> Reader : readVehicleHistory(vehicleId) for each open flag
@@ -20,7 +21,7 @@ Page -> Store : getJson(evidenceHash)
 Page --> Desk : open flags with the flagged record,\nthe previous reading and the evidence
 
 Desk -> Route : POST flagId, resolution, note
-Route -> Route : isSameOrigin(request)
+Route -> Route : isSameOrigin(request),\ncanResolveFlags(currentLogin())
 Route -> Route : resolutionFormSchema.safeParse (zod)
 Route -> Store : putJson({ note })
 Store --> Route : noteHash
@@ -31,8 +32,10 @@ Contract -> Contract : flag exists (F4), resolution != None (F2),\nnote != 0 (F4
 Contract -> Contract : set resolution, resolvedBy,\nresolutionNoteHash, resolvedAt;\nclear the open-flag marker (F3)
 Contract -->> Route : event FlagResolved(flagId, reviewer, resolution, noteHash)
 deactivate Contract
-Route --> Page : redirect with "Flag N resolved."
-Page --> Desk : queue without the resolved flag
+Route --> Page : redirect with resolved=N
+Page -> Reader : readAllFlags(), readRecord, readVehicleHistory
+Page -> Store : getJson(noteHash), parsed with resolutionNoteSchema
+Page --> Desk : the resolved flag with its decision, who resolved it\n(organisation and account), the note in a pop-up\nand a link to the vehicle by ID;\nthe queue without it
 
 note over Contract
   The flag stays attached to its record (F1);

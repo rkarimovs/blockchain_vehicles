@@ -10,7 +10,7 @@ The web app signs transactions with dev keys on a local chain (SPEC.md §6.4). U
 
 - `/login`: choose the consortium admin or a demo organisation from `config/orgs.dev.json`, and enter the demo password (`DEMO_PASSWORD` in `.env`). Every account uses the same password. The consistency checker is a service, not a person, so it has no login.
 - A successful login sets a cookie holding the account key and an expiry time (8 hours), signed with HMAC-SHA256 using `SESSION_SECRET`. The cookie is `HttpOnly` and `SameSite=Lax`, and `Secure` on HTTPS. There is no session store. Node's `crypto` does the work, so no new dependency.
-- Reading pages need no login. The API routes check the login on the server before signing: organisations with a submitting role submit records (mirrors AC2), reviewers resolve flags (AC3), the admin manages organisations and pauses (AC4). The contract still enforces every rule; the web check only stops a request that would revert.
+- Search, vehicle histories and document checks need no login. `/review` is only for the review desk and `/admin` only for the admin; anyone else gets a note to log in, and the header shows those links only to them. The API routes also check the login on the server before signing: organisations with a submitting role submit records (mirrors AC2), reviewers resolve flags (AC3), the admin manages organisations and pauses (AC4). The contract still enforces every rule; the web check only stops a request that would revert.
 - Login exists only on a local chain (31337, 1337), like dev-key signing. Elsewhere `/login` says it is not available.
 
 ## Alternatives

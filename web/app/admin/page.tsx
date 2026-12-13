@@ -1,10 +1,10 @@
 import { ORGANISATION_ROLES } from "@vlh/shared";
-import Link from "next/link";
 import { CountryFlag } from "../components/CountryFlag.tsx";
+import { LoginRequired } from "../components/LoginRequired.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { formatTime, ROLE_LABELS } from "../../lib/labels.ts";
 import { connectLedger } from "../../lib/ledger.ts";
-import { currentLogin, isAdmin, loginAccounts } from "../../lib/login.ts";
+import { currentLogin, isAdmin } from "../../lib/login.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -23,32 +23,18 @@ export default async function AdminPage({
   searchParams: Promise<{ error?: string; done?: string }>;
 }) {
   const params = await searchParams;
+  if (!isAdmin(await currentLogin())) return <LoginRequired account="the consortium admin" />;
   const { reader } = connectLedger();
   const [organisations, paused] = await Promise.all([
     reader.readOrganisations(),
     reader.isPaused(),
   ]);
-  const canSign = isAdmin(await currentLogin());
   return (
     <>
       <h1 className="text-2xl font-semibold">Consortium admin</h1>
       {params.error !== undefined && <Notice kind="error">{params.error}</Notice>}
       {params.done !== undefined && DONE_MESSAGES[params.done] !== undefined && (
         <Notice kind="success">{DONE_MESSAGES[params.done]}</Notice>
-      )}
-      {!canSign && (
-        <Notice kind="info">
-          {loginAccounts().length === 0 ? (
-            "Admin actions from the browser are only available on the local demo chain."
-          ) : (
-            <>
-              <Link className="text-blue-700 underline" href="/login">
-                Log in
-              </Link>{" "}
-              as the consortium admin to register or deactivate organisations and pause the ledger.
-            </>
-          )}
-        </Notice>
       )}
 
       <section aria-labelledby="status" className="mt-6">
@@ -60,14 +46,18 @@ export default async function AdminPage({
             ? "Paused: no submissions or flag changes are accepted."
             : "Running: submissions are accepted."}
         </p>
-        {canSign && (
-          <form action="/api/admin" method="post" className="mt-2">
-            <input type="hidden" name="action" value={paused ? "unpause" : "pause"} />
-            <button type="submit" className="rounded border border-slate-500 px-3 py-1">
-              {paused ? "Unpause the ledger" : "Pause the ledger"}
-            </button>
-          </form>
-        )}
+        <p className="mt-1 max-w-2xl text-sm text-slate-600">
+          Pausing is the emergency stop (rule G2): while paused, the contract refuses new records
+          and any flag being raised or resolved, and reading still works. Use it while an incident
+          is investigated, for example a leaked organisation key or a faulty checker, then unpause.
+          Both actions are recorded on the ledger.
+        </p>
+        <form action="/api/admin" method="post" className="mt-2">
+          <input type="hidden" name="action" value={paused ? "unpause" : "pause"} />
+          <button type="submit" className="rounded border border-slate-500 px-3 py-1">
+            {paused ? "Unpause the ledger" : "Pause the ledger"}
+          </button>
+        </form>
       </section>
 
       <section aria-labelledby="organisations" className="mt-8">
@@ -109,7 +99,7 @@ export default async function AdminPage({
                 <td className="p-2">{formatTime(organisation.registeredAt)}</td>
                 <td className="p-2">
                   {organisation.active ? "Active" : "Deactivated"}
-                  {organisation.active && canSign && (
+                  {organisation.active && (
                     <form action="/api/admin" method="post" className="inline">
                       <input type="hidden" name="action" value="deactivate" />
                       <input type="hidden" name="account" value={organisation.account} />
@@ -129,69 +119,67 @@ export default async function AdminPage({
         </table>
       </section>
 
-      {canSign && (
-        <section aria-labelledby="register" className="mt-8">
-          <h2 id="register" className="text-lg font-semibold">
-            Register an organisation
-          </h2>
-          <form
-            action="/api/admin"
-            method="post"
-            className="mt-3 flex flex-wrap items-end gap-4 rounded border border-slate-300 bg-white p-4"
+      <section aria-labelledby="register" className="mt-8">
+        <h2 id="register" className="text-lg font-semibold">
+          Register an organisation
+        </h2>
+        <form
+          action="/api/admin"
+          method="post"
+          className="mt-3 flex flex-wrap items-end gap-4 rounded border border-slate-300 bg-white p-4"
+        >
+          <input type="hidden" name="action" value="register" />
+          <div>
+            <label htmlFor="account" className="block text-sm font-medium">
+              Account address
+            </label>
+            <input
+              id="account"
+              name="account"
+              required
+              pattern="0x[0-9a-fA-F]{40}"
+              className={`${INPUT} w-96 font-mono text-xs`}
+            />
+          </div>
+          <div>
+            <label htmlFor="role" className="block text-sm font-medium">
+              Role
+            </label>
+            <select id="role" name="role" required className={INPUT}>
+              {ORGANISATION_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {ROLE_LABELS[role]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium">
+              Name
+            </label>
+            <input id="name" name="name" required maxLength={64} className={INPUT} />
+          </div>
+          <div>
+            <label htmlFor="countryCode" className="block text-sm font-medium">
+              Country code
+            </label>
+            <input
+              id="countryCode"
+              name="countryCode"
+              required
+              maxLength={2}
+              pattern="[A-Za-z]{2}"
+              className={`${INPUT} w-16 uppercase`}
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800"
           >
-            <input type="hidden" name="action" value="register" />
-            <div>
-              <label htmlFor="account" className="block text-sm font-medium">
-                Account address
-              </label>
-              <input
-                id="account"
-                name="account"
-                required
-                pattern="0x[0-9a-fA-F]{40}"
-                className={`${INPUT} w-96 font-mono text-xs`}
-              />
-            </div>
-            <div>
-              <label htmlFor="role" className="block text-sm font-medium">
-                Role
-              </label>
-              <select id="role" name="role" required className={INPUT}>
-                {ORGANISATION_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {ROLE_LABELS[role]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium">
-                Name
-              </label>
-              <input id="name" name="name" required maxLength={64} className={INPUT} />
-            </div>
-            <div>
-              <label htmlFor="countryCode" className="block text-sm font-medium">
-                Country code
-              </label>
-              <input
-                id="countryCode"
-                name="countryCode"
-                required
-                maxLength={2}
-                pattern="[A-Za-z]{2}"
-                className={`${INPUT} w-16 uppercase`}
-              />
-            </div>
-            <button
-              type="submit"
-              className="rounded bg-blue-700 px-4 py-2 text-white hover:bg-blue-800"
-            >
-              Register
-            </button>
-          </form>
-        </section>
-      )}
+            Register
+          </button>
+        </form>
+      </section>
     </>
   );
 }

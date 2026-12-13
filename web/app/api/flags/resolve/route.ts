@@ -1,6 +1,6 @@
 // POST /api/flags/resolve: a reviewer resolves a flag with a resolution and a short note. The note
 // is stored off-chain; only its hash goes on-chain. Local mode signs as the logged-in reviewer.
-import { RESOLUTIONS, resolveFlagCall, sendContractCall } from "@vlh/shared";
+import { RESOLUTIONS, resolveFlagCall, sendContractCall, type ResolutionNote } from "@vlh/shared";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { loginWallet } from "../../../../lib/devSigning.ts";
@@ -44,7 +44,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const { flagId, resolution, note } = parsed.data;
   try {
     const ledger = connectLedger();
-    const noteHash = contentStore().putJson({ note });
+    const noteHash = contentStore().putJson({ note } satisfies ResolutionNote);
     const call = resolveFlagCall(flagId, resolution, noteHash);
     await sendContractCall(
       ledger.publicClient,

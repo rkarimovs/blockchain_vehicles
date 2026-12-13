@@ -12,9 +12,10 @@ participant "Content store\n(store.ts)" as Store
 participant "VehicleHistory\ncontract" as Contract
 participant "Checker\n(checker.ts)" as Checker
 
-Staff -> Page : fill in form (VIN, event time,\nmileage, work items, document)
+Staff -> Page : fill in form (VIN, event time,\nmileage, work items, document)\nlogged in as the garage (ADR-0009)
 Page -> Route : POST multipart form
 Route -> Route : isSameOrigin(request)
+Route -> Route : submittingOrganisation(currentLogin())
 Route -> Route : parseRecordForm(form) (zod)
 Route -> Route : checkUpload(type, bytes)
 Route -> Route : vehicleIdOf(vin)\n= HMAC-SHA256(CONSORTIUM_ID_KEY, VIN)
@@ -24,7 +25,7 @@ opt document attached
   Route -> Store : putBytes(document)
   Store --> Route : documentHash
 end
-Route -> Contract : submitRecord(vehicleId, recordType, hasMileage, mileage,\neventTime, detailsHash, documentHash, correctsRecordId)\nsigned with the garage's key (local mode only)
+Route -> Contract : submitRecord(vehicleId, recordType, hasMileage, mileage,\neventTime, detailsHash, documentHash, correctsRecordId)\nsigned with the logged-in garage's key (local mode only)
 activate Contract
 Contract -> Contract : whenNotPaused,\nonlyActiveOrganisation(requiredRole(recordType))
 Contract -> Contract : _validateRecordInput (V1-V3)
