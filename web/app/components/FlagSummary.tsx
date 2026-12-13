@@ -1,6 +1,7 @@
 import { FLAG_REASON_LABELS, formatTime, RESOLUTION_LABELS } from "../../lib/labels.ts";
 import type { TimelineFlag } from "../../lib/timeline.ts";
 import { OrganisationLabel } from "./OrganisationLabel.tsx";
+import { ReviewerNote } from "./ReviewerNote.tsx";
 
 /** A flag with its reason, who raised it and its status, in text as well as colour. */
 export function FlagSummary({ flag }: { flag: TimelineFlag }) {
@@ -42,9 +43,7 @@ export function FlagSummary({ flag }: { flag: TimelineFlag }) {
           {flag.resolutionNoteHash !== null && (
             <>
               {" "}
-              <a className="text-blue-700 underline" href={`/api/store/${flag.resolutionNoteHash}`}>
-                Reviewer note
-              </a>
+              <ReviewerNote flagId={flag.flagId} noteHash={flag.resolutionNoteHash} />
             </>
           )}
         </p>
